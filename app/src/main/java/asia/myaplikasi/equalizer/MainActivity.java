@@ -23,6 +23,7 @@ import org.json.*;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private FrameLayout root;
     private boolean ready;
     private final Levels levels = Levels.I;
     static volatile boolean visible;
@@ -30,7 +31,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF241038);
+        web.setBackgroundColor(0);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -41,7 +42,8 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF241038);
+        this.root = root;
+        paint(Cfg.prefs(this).getInt("bg", 0xFF241038), Cfg.prefs(this).getBoolean("light", false));
         root.addView(web);
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 30) root.setOnApplyWindowInsetsListener((v, w) -> {
@@ -71,6 +73,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent d) {
         super.onActivityResult(code, result, d);
+        if (code == 8 && result == RESULT_OK && d != null && d.getData() != null) saveBg(d.getData());
         if (code != 7 || result != RESULT_OK || d == null) return;
         List<Uri> l = new ArrayList<>();
         if (d.getClipData() != null) for (int i = 0; i < d.getClipData().getItemCount(); i++) l.add(d.getClipData().getItemAt(i).getUri());
@@ -132,6 +135,56 @@ public class MainActivity extends Activity {
     /** EQ mungkin dimatikan dari notifikasi semasa skrin ini ditutup. */
     private void sync() {
         if (ready && Cfg.prefs(this).contains("cfg")) web.evaluateJavascript("window.syncOn&&syncOn(" + Cfg.load(this).on + ")", null);
+    }
+
+    /** Warna bar sistem ikut tema. */
+    private void paint(int color, boolean light) {
+        root.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(light ? f : 0);
+    }
+
+    private java.io.File bgFile() { return new java.io.File(getFilesDir(), "bg.jpg"); }
+
+    /** Kecilkan gambar pilihan dan simpan salinannya dalam app. */
+    private void saveBg(Uri u) {
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                Bitmap b;
+                if (Build.VERSION.SDK_INT >= 28) {
+                    b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (d, info, src) -> {
+                        d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                        int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                        float s = Math.min(1, 1600f / Math.max(w, h));
+                        d.setTargetSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+                    });
+                } else {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    try (java.io.InputStream in = getContentResolver().openInputStream(u)) { BitmapFactory.decodeStream(in, null, o); }
+                    o.inSampleSize = Math.max(1, Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / 1600)));
+                    o.inJustDecodeBounds = false;
+                    try (java.io.InputStream in = getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in, null, o); }
+                }
+                if (b != null) {
+                    java.io.File tmp = new java.io.File(getFilesDir(), "bg.tmp");
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) { ok = b.compress(Bitmap.CompressFormat.JPEG, 84, out); }
+                    ok = ok && tmp.renameTo(bgFile());
+                }
+            } catch (java.io.IOException | RuntimeException | OutOfMemoryError ignored) { ok = false; }
+            boolean done = ok;
+            main.post(() -> web.evaluateJavascript(done ? "bgChanged()" : "bgError()", null));
+        }).start();
+    }
+
+    private String bg() {
+        java.io.File f = bgFile();
+        if (!f.exists()) return "";
+        try { return "data:image/jpeg;base64," + Base64.encodeToString(java.nio.file.Files.readAllBytes(f.toPath()), Base64.NO_WRAP); }
+        catch (java.io.IOException e) { return ""; }
     }
 
     private boolean mic() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
@@ -263,6 +316,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String auto() { return AutoEq.json(); }
         @JavascriptInterface public void accept() {
             main.post(() -> { try { startForegroundService(new Intent(MainActivity.this, EqService.class).setAction(EqService.USE)); } catch (RuntimeException ignored) { } });
+        }
+        @JavascriptInterface public String bg() { return MainActivity.this.bg(); }
+        @JavascriptInterface public void delBg() { bgFile().delete(); }
+        @JavascriptInterface public void pickBg() {
+            main.post(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 8); }
+                catch (RuntimeException e) { web.evaluateJavascript("bgError()", null); }
+            });
+        }
+        @JavascriptInterface public void color(String hex, boolean light) {
+            int c;
+            try { c = Color.parseColor(hex); } catch (RuntimeException e) { return; }
+            Cfg.prefs(MainActivity.this).edit().putInt("bg", c).putBoolean("light", light).apply();
+            main.post(() -> paint(c, light));
         }
         @JavascriptInterface public String speaker() {
             for (AudioDeviceInfo d : getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {

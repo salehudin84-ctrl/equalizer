@@ -1,4 +1,4 @@
-# Equalizer Muzik (Android)
+# Equalizer Udin (Android)
 
 Equalizer 10 slider (31 band dalaman pada Android 9+), Mod Power dan limiter, untuk bunyi app lain pada telefon. Android 8.0 ke atas. Termasuk pemain MP3/MP4 latar belakang. Tiada kebenaran internet. Kebenaran mikrofon (pilihan) hanya untuk bar rhythm dan Auto ikut lagu, dan akses notifikasi (pilihan) hanya untuk mengenal pasti app muzik.
 

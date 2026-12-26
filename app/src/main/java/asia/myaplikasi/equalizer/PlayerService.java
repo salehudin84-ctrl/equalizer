@@ -112,7 +112,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         session = am.generateAudioSessionId();
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs()).setOnAudioFocusChangeListener(this).build();
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("player", "Pemain muzik", NotificationManager.IMPORTANCE_LOW));
-        ms = new MediaSession(this, "EqualizerMuzik");
+        ms = new MediaSession(this, "EqualizerUdin");
         ms.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { play(); }
             @Override public void onPause() { pause(); }
@@ -263,7 +263,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private Notification note() {
         Track t = current();
         boolean on = playing() || wantPlay;
-        return new Notification.Builder(this, "player").setSmallIcon(R.drawable.ic_eq).setContentTitle(t == null ? "Pemain muzik" : t.name).setContentText("Equalizer Muzik")
+        return new Notification.Builder(this, "player").setSmallIcon(R.drawable.ic_eq).setContentTitle(t == null ? "Pemain muzik" : t.name).setContentText("Equalizer Udin")
                 .setContentIntent(PendingIntent.getActivity(this, 3, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .addAction(act(android.R.drawable.ic_media_previous, "Sebelum", PREV, 4))
                 .addAction(on ? act(android.R.drawable.ic_media_pause, "Jeda", TOGGLE, 5) : act(android.R.drawable.ic_media_play, "Main", TOGGLE, 5))

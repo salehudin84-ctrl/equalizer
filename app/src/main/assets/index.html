@@ -2,15 +2,15 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<title>Equalizer muzik</title>
+<title>Equalizer Udin</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:dark;--bg:#241038;--plate:#38204f;--deep:#170826;--ink:#fff4ee;--mute:#cdb9d8;--line:#5d4276;--hot:#ff7a59;--cool:#7fe0d4}
+:root{color-scheme:dark;--bg:#241038;--plate:#38204f;--deep:#170826;--ink:#fff4ee;--mute:#cdb9d8;--line:#5d4276;--hot:#ff7a59;--cool:#7fe0d4;--onhot:#2b0d08;--oncool:#0d2b2a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-weight:600;line-height:1.1;margin:0}h1{font-size:26px}h2{font-size:24px}
 button,input,select,.file{font:inherit;font-weight:500;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--plate);padding:8px 14px}
-button,.file{cursor:pointer}.hot{background:var(--hot);border-color:var(--hot);color:#2b0d08}
+button,.file{cursor:pointer}.hot{background:var(--hot);border-color:var(--hot);color:var(--onhot)}
 :focus-visible,.file:focus-within{outline:3px solid var(--cool);outline-offset:2px}
 main{max-width:860px;margin:auto;padding:16px 16px 190px}
 .row{display:flex;gap:8px;align-items:center}[hidden]{display:none!important}
@@ -19,8 +19,11 @@ main{max-width:860px;margin:auto;padding:16px 16px 190px}
 </style>
 </head>
 <body>
+<div id="bgi" aria-hidden="true"></div>
 <main>
 <style>
+#bgi{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center}#bgi::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--dim,1)}
+#themeb{width:44px;padding:0;display:grid;place-items:center;flex:none;margin-left:auto}#themeb svg{width:22px;height:22px;fill:currentColor}
 header{justify-content:space-between}
 #power{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 0}
 #power i{width:52px;height:30px;border-radius:15px;background:var(--line);padding:3px;transition:.15s}
@@ -39,7 +42,7 @@ header{justify-content:space-between}
 canvas{display:block;width:100%;height:130px;background:var(--deep);border-radius:14px}
 .note{color:var(--mute);font-size:14px;margin:12px 0}
 </style>
-<header class="row"><h1>Equalizer muzik</h1><button id="power" role="switch"><span></span><i></i></button></header>
+<header class="row"><h1>Equalizer Udin</h1><button id="themeb" aria-label="Tema dan gambar latar"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 100 20c1.700 0 2.400-1 2.400-2.100 0-1.500-1.200-1.700-1.200-2.900 0-.9.700-1.500 1.700-1.500H17a5 5 0 005-5C22 5.800 17.500 2 12 2zM6.500 13a1.600 1.600 0 110-3.200 1.600 1.600 0 010 3.200zM9.500 8.500a1.600 1.600 0 110-3.200 1.600 1.600 0 010 3.200zM14.500 8.500a1.600 1.600 0 110-3.200 1.600 1.600 0 010 3.200zM18 12.500a1.600 1.600 0 110-3.200 1.600 1.600 0 010 3.200z"/></svg></button><button id="power" aria-label="EQ" role="switch"><span></span><i></i></button></header>
 <div class="tabs" role="tablist"><button role="tab" id="tm">Muzik</button><button role="tab" id="tv">Volume</button><button role="tab" id="te">Equalizer</button><button role="tab" id="ta">App</button></div>
 
 <section id="pe">
@@ -55,7 +58,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <style>
 #pauto{background:var(--plate);border-radius:14px;padding:12px 14px;margin:12px 0}#pauto p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 #seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:12px;padding:3px;margin-top:8px}
-#seg button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true]{background:var(--hot);color:#2b0d08}
+#seg button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true]{background:var(--hot);color:var(--onhot)}
 </style>
 <b>EQ ikut lagu</b>
 <div id="seg"><button data-a="0">Manual</button><button data-a="1">Cadang</button><button data-a="2">Auto</button></div>
@@ -84,7 +87,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 #apps{list-style:none;margin:14px 0;padding:0}#apps li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 #apps img{width:46px;height:46px;border-radius:11px;background:var(--plate);flex:none}#apps div{flex:1}
 #apps b,#apps span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#apps b{font-weight:600;font-size:18px}#apps span{color:var(--mute);font-size:14px}
-#apps em{font-style:normal;font-size:14px;font-weight:600;padding:5px 11px;border-radius:14px;background:var(--plate);color:var(--mute);white-space:nowrap}#apps .on{background:var(--cool);color:#0d2b2a}
+#apps em{font-style:normal;font-size:14px;font-weight:600;padding:5px 11px;border-radius:14px;background:var(--plate);color:var(--mute);white-space:nowrap}#apps .on{background:var(--cool);color:var(--oncool)}
 </style>
 <style>
 #open{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:12px 0 4px}
@@ -98,7 +101,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <div id="open"></div>
 <h2 style="margin-top:22px">App yang guna equalizer</h2>
 <ul id="apps"></ul>
-<div id="accb" hidden><button class="hot" id="accgo" style="width:100%">Tunjukkan nama app</button><p class="note">Hidupkan akses notifikasi untuk Equalizer Muzik. Ia digunakan hanya untuk mengenal pasti app muzik dan tajuk lagu. Jika suis itu dikunci: Tetapan > App > Equalizer Muzik > menu tiga titik > Benarkan tetapan terhad.</p></div>
+<div id="accb" hidden><button class="hot" id="accgo" style="width:100%">Tunjukkan nama app</button><p class="note">Hidupkan akses notifikasi untuk Equalizer Udin. Ia digunakan hanya untuk mengenal pasti app muzik dan tajuk lagu. Jika suis itu dikunci: Tetapan > App > Equalizer Udin > menu tiga titik > Benarkan tetapan terhad.</p></div>
 <p class="note">Permainan dan sesetengah app tidak melaporkan dirinya, jadi mungkin tidak tersenarai walaupun EQ berfungsi.</p>
 </section>
 <section id="pe2">
@@ -112,7 +115,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 </style>
 <style>
 .part{display:grid;grid-template-columns:76px minmax(0,1fr) 34px 78px;gap:8px;align-items:center}.part input{padding:0;border:0;background:none;width:100%;accent-color:var(--hot)}
-.part output{text-align:right;font-variant-numeric:tabular-nums}.part button{padding:4px;font-size:14px}.part [aria-pressed=true]{background:var(--cool);border-color:var(--cool);color:#0d2b2a}
+.part output{text-align:right;font-variant-numeric:tabular-nums}.part button{padding:4px;font-size:14px}.part [aria-pressed=true]{background:var(--cool);border-color:var(--cool);color:var(--oncool)}
 </style>
 <h2 style="margin:18px 0 8px">Asingkan bunyi</h2>
 <div id="mix"></div>
@@ -143,7 +146,7 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #grid button{display:flex;align-items:center;gap:10px;text-align:left;min-height:58px;padding:8px 12px;line-height:1.15}
 #grid svg{flex:none;width:36px;height:26px;fill:none;stroke:var(--cool);stroke-width:2.5;stroke-linejoin:round}
-#grid [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#2b0d08}#grid [aria-pressed=true] svg{stroke:#2b0d08}
+#grid [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:var(--onhot)}#grid [aria-pressed=true] svg{stroke:var(--onhot)}
 #songs{list-style:none;margin:0;padding:0}#songs li{display:flex;border-bottom:1px solid var(--line)}
 #songs button{border:0;background:none;padding:12px 4px}#songs .t{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #songs .now{color:var(--hot)}
@@ -153,6 +156,20 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 
 <dialog id="dp" aria-labelledby="dph"><div class="row head"><h2 id="dph">Preset</h2><button data-x>Tutup</button></div><div class="body" id="grid"></div></dialog>
 <dialog id="dq" aria-labelledby="dqh"><div class="row head"><h2 id="dqh">Pilih app</h2><button data-x>Siap</button></div><div style="padding-top:0"><label class="sr" for="find">Cari app</label><input id="find" type="search" placeholder="Cari app" autocomplete="off" style="width:100%"></div><div class="body" id="all"></div></dialog>
+<dialog id="dt" aria-labelledby="dth"><div class="row head"><h2 id="dth">Tema</h2><button data-x>Siap</button></div><div class="body">
+<style>
+#themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}#themes button{padding:0 0 8px;overflow:hidden;font-size:14px;line-height:1.2}
+#themes i{display:flex;height:52px;margin-bottom:8px;align-items:flex-end;gap:4px;padding:8px 12px}#themes u{flex:1;border-radius:2px 2px 0 0}#themes [aria-pressed=true]{outline:3px solid var(--cool);outline-offset:-1px}
+#prev2{height:130px;border-radius:14px;background:var(--deep) center/cover;margin:10px 0}
+</style>
+<div id="themes"></div>
+<h2 style="margin-top:22px">Gambar latar</h2>
+<div id="prev2" hidden></div>
+<div class="row" style="margin-top:10px"><button id="bgpick" class="hot" style="flex:1">Pilih gambar</button><button id="bgdel" hidden>Buang</button></div>
+<p class="note" id="bgerr" role="alert" hidden></p>
+<div id="bgopt" hidden><label for="dim">Tutup gambar supaya tulisan jelas</label><input id="dim" type="range" min="40" max="92" style="width:100%;padding:0;border:0;background:none;accent-color:var(--hot)">
+<button id="bgtheme" style="width:100%">Ambil warna tema dari gambar</button></div>
+<p class="note">Gambar disimpan dalam telefon ini sahaja.</p></div></dialog>
 <dialog id="ds" aria-labelledby="dsh"><div class="row head"><h2 id="dsh">Simpan preset</h2><button data-x>Tutup</button></div><form id="save" class="row"><label class="sr" for="pname">Nama preset</label><input id="pname" maxlength="24" placeholder="Nama preset anda" autocomplete="off" style="flex:1"><button class="hot">Simpan</button></form><div class="body" id="mine"></div></dialog>
 <audio id="au" loop></audio>
 
@@ -204,6 +221,10 @@ Gather|3 3 2 0 1 2 2 2 2 1|2|3
 ACG|2 3 1 0 1 3 3 2 3 3|1|3
 Ceramah|-8 -6 -3 0 2 4 5 3 0 -3
 Live|-1 0 2 2 2 2 1 2 2 1|1|5|lroom`.split('\n').map(l=>{const[n,g,b,v,s]=l.split('|');return[n,{g:g.split(' ').map(Number),bass:+b||0,virt:+v||0,space:'none',sharp:+s||0}]}));
+// tema: bg, plate, deep, ink, mute, line, hot, cool, onhot, oncool
+const VARS=['bg','plate','deep','ink','mute','line','hot','cool','onhot','oncool'];
+const THEMES={'Plum':'#241038 #38204f #170826 #fff4ee #cdb9d8 #5d4276 #ff7a59 #7fe0d4 #2b0d08 #0d2b2a','Amp Klasik':'#17130f #2b241c #0c0a07 #fbf3e2 #cbbfa6 #55493a #d9a441 #f3e3b3 #231705 #2a2110','Lautan':'#06283d #0f3f5c #031a29 #eef8fc #a9c9d9 #2c6485 #ffb703 #5ad1f0 #2a1d00 #04222c','Hutan':'#12291c #1f4330 #0a1a11 #f2f8ee #b3ccb8 #3c6a4e #c6e05a #7fe0b5 #1c2604 #05281a','Merah':'#33080f #531420 #1f0408 #fff1ee #e0b5b5 #82303d #ff6b61 #ffd08a #2c0304 #2e1a00','Cerah':'#f4efe9 #ffffff #e4dbd1 #241c2b #655b6d #b9ab9d #c93f22 #0f766e #ffffff #ffffff'};
+let C={hot:'#ff7a59',cool:'#7fe0d4'},bgData='';
 let S={sharp:0,...structuredClone(PRE['British Rock']),name:'British Rock',mod:false,vol:100,power:true,on:true,tab:'m',mine:{}};
 try{const o=JSON.parse(localStorage.getItem('eq2'));if(o&&o.g?.length===10&&SP[o.space])S={...S,...o}}catch{}
 const keep=()=>{try{localStorage.setItem('eq2',JSON.stringify(S))}catch{}};
@@ -245,13 +266,13 @@ const pt=(r,t)=>{const a=(135+270*t)*Math.PI/180;return[(100+r*Math.cos(a)).toFi
 const arc=t=>`M${pt(66,0)}A66 66 0 ${t>2/3?1:0} 1 ${pt(66,t)}`;
 function knob(id,label,max,get,put,fmt,big){
   const box=$(id);let ticks='';for(let i=0;i<=30;i++)ticks+=`<path d="M${pt(82,i/30)}L${pt(90,i/30)}"/>`;
-  box.innerHTML=`<svg viewBox="0 0 200 200" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}"><g stroke-width="3.5" stroke-linecap="round">${ticks}</g><path d="${arc(1)}" fill="none" stroke="#170826" stroke-width="10" stroke-linecap="round"/><path class="a" fill="none" stroke="#ff7a59" stroke-width="10" stroke-linecap="round"/><circle cx="100" cy="104" r="55" fill="#170826"/><circle cx="100" cy="100" r="54" fill="#4a2d66"/><circle class="d" r="5" fill="#7fe0d4"/><text x="100" y="110" text-anchor="middle" font-size="${big?32:28}"></text></svg><span>${label}</span>`;
+  box.innerHTML=`<svg viewBox="0 0 200 200" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}"><g stroke-width="3.5" stroke-linecap="round">${ticks}</g><path d="${arc(1)}" fill="none" stroke="var(--deep)" stroke-width="10" stroke-linecap="round"/><path class="a" fill="none" stroke="var(--hot)" stroke-width="10" stroke-linecap="round"/><circle cx="100" cy="104" r="55" fill="var(--deep)"/><circle cx="100" cy="100" r="54" fill="var(--plate)" stroke="var(--line)"/><circle class="d" r="5" fill="var(--cool)"/><text x="100" y="110" text-anchor="middle" font-size="${big?32:28}"></text></svg><span>${label}</span>`;
   const e=box.firstChild,T=[...e.querySelectorAll('g path')];
   const go=(v,jump)=>{const r=e.getBoundingClientRect();let a=Math.atan2(v.clientY-r.top-r.height/2,v.clientX-r.left-r.width/2)*180/Math.PI-135;a=(a+720)%360;let t=a>270?(a>315?0:1):a/270;if(!jump&&Math.abs(t-get()/max)>.5)return;put(Math.round(t*max));ui()};
   e.onpointerdown=v=>{mark();e.setPointerCapture(v.pointerId);const r=e.getBoundingClientRect();if(Math.hypot(v.clientX-r.left-r.width/2,v.clientY-r.top-r.height/2)>r.width*.12)go(v,true)};
   e.onpointermove=v=>{if(e.hasPointerCapture(v.pointerId))go(v)};
   e.onkeydown=v=>{const s=max>50?5:1,d={ArrowUp:s,ArrowRight:s,ArrowDown:-s,ArrowLeft:-s}[v.key];if(!d)return;v.preventDefault();mark();put(clamp(get()+d,0,max));ui()};
-  return()=>{const t=get()/max,p=pt(42,t);e.querySelector('.a').setAttribute('d',t?arc(t):'');e.querySelector('.d').setAttribute('cx',p[0]);e.querySelector('.d').setAttribute('cy',p[1]);e.querySelector('text').textContent=fmt(get());e.setAttribute('aria-valuenow',get());T.forEach((x,i)=>x.setAttribute('stroke',t&&i/30<=t+.001?'#ffb199':'#5d4276'))};
+  return()=>{const t=get()/max,p=pt(42,t);e.querySelector('.a').setAttribute('d',t?arc(t):'');e.querySelector('.d').setAttribute('cx',p[0]);e.querySelector('.d').setAttribute('cy',p[1]);e.querySelector('text').textContent=fmt(get());e.setAttribute('aria-valuenow',get());T.forEach((x,i)=>x.setAttribute('stroke',t&&i/30<=t+.001?'var(--hot)':'var(--line)'))};
 }
 const paint=[knob('kb','Bass Boost',20,()=>S.bass*2,v=>{S.bass=v/2;S.mod=true},v=>v*5+'%'),knob('ks','Sharp',20,()=>S.sharp*2,v=>{S.sharp=v/2;S.mod=true},v=>v*5+'%'),knob('kv','Virtualizer',20,()=>S.virt*2,v=>{S.virt=v/2;S.mod=true},v=>v*5+'%'),knob('kl','Volume',300,()=>S.vol,v=>S.vol=v,v=>v+'%',1)];
 $('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${f} Hz" aria-valuemin="-15" aria-valuemax="15"><i></i></div><span>${f<1000?f:f/1000+'k'}</span></div>`).join('');
@@ -264,7 +285,7 @@ function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
   parts.forEach((e,i)=>{const v=(S.mix||[0,0,0,0])[i];e.children[1].value=v;e.children[2].textContent=sg(v);e.children[3].setAttribute('aria-pressed',solo===i);e.children[3].textContent=solo===i?'Berhenti':'Dengar'});$('clear').checked=!!S.clear;
   paint.forEach(f=>f());$('compat').checked=!!S.compat;$('out').value=S.out||'auto';$('out').options[0].text='Speaker: kesan sendiri ('+(auto==='phone'?'telefon':'luar')+')';$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
-  $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
+  $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent='EQ';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
   const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pauto').hidden=ap||S.tab==='v';for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.a===(S.auto??1));$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
   $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
@@ -322,8 +343,8 @@ function draw(){
   const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
   g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
-  g.fillStyle='#ff7a59';for(let i=0;i<NB;i++){const h=3+bars[i]*(H-12);g.fillRect(i*W/NB+1.5,H-h,W/NB-3,h)}
-  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(H/2-(S.on?d+fixAt(i):0)/18*(H/2-6),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#7fe0d4';g.stroke();
+  g.fillStyle=C.hot;for(let i=0;i<NB;i++){const h=3+bars[i]*(H-12);g.fillRect(i*W/NB+1.5,H-h,W/NB-3,h)}
+  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(H/2-(S.on?d+fixAt(i):0)/18*(H/2-6),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle=C.cool;g.stroke();
 }
 // bar rhythm: tahap bunyi sebenar yang dibaca daripada output telefon
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;
@@ -356,6 +377,31 @@ function poll(){
   if(!o.apps.length){const li=document.createElement('li');li.textContent=o.sound?'Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.':'Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.';u.append(li)}
 }
 setInterval(poll,1000);
+function theme(){
+  const own=S.theme==='Gambar'&&S.imgTheme,v=(own?S.imgTheme:THEMES[S.theme]||THEMES.Plum).split(' '),r=document.documentElement.style;
+  VARS.forEach((n,i)=>r.setProperty('--'+n,v[i]));C={hot:v[6],cool:v[7]};
+  const light=S.theme==='Cerah';r.setProperty('color-scheme',light?'light':'dark');
+  $('bgi').style.backgroundImage=$('prev2').style.backgroundImage=bgData?'url('+bgData+')':'none';r.setProperty('--dim',bgData?(S.dim??68)/100:1);
+  $('prev2').hidden=$('bgdel').hidden=$('bgopt').hidden=!bgData;$('bgpick').textContent=bgData?'Tukar gambar':'Pilih gambar';$('dim').value=S.dim??68;
+  window.Native?.color?.(v[0],light);
+  const u=$('themes');u.textContent='';
+  for(const[n,t]of[...Object.entries(THEMES),...(S.imgTheme?[['Gambar',S.imgTheme]]:[])]){const c=t.split(' '),b=document.createElement('button');b.innerHTML='<i style="background:'+c[0]+'">'+[60,95,45,75].map((h,k)=>'<u style="height:'+h+'%;background:'+c[k%2?7:6]+'"></u>').join('')+'</i>';b.append(n==='Gambar'?'Dari gambar':n);b.setAttribute('aria-pressed',n===(S.theme||'Plum'));b.onclick=()=>{S.theme=n;keep();theme();draw()};u.append(b)}
+}
+// ambil warna paling menonjol dalam gambar dan bina tema yang tulisannya tetap jelas
+function fromImage(){
+  const im=new Image();im.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(im,0,0,48,48);const d=x.getImageData(0,0,48,48).data,h=new Float32Array(36);
+    for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),k=mx-Math.min(r,g,b);if(k<.08)continue;const a=mx===r?((g-b)/k+6)%6:mx===g?(b-r)/k+2:(r-g)/k+4;h[Math.floor(a*6)%36]+=k}
+    const s=h.map((v,i)=>v+(h[(i+1)%36]+h[(i+35)%36])/2),top=s.indexOf(Math.max(...s)),grey=!Math.max(...h);
+    let two=-1;s.forEach((v,i)=>{const far=Math.min((i-top+36)%36,(top-i+36)%36);if(far>=4&&v>s[top]*.12&&(two<0||v>s[two]))two=i});
+    const a=top*10+5,b=two<0?(a+45)%360:two*10+5,z=grey?0:1,H=(h,s,l)=>{s*=z;const k=n=>(n+h/30)%12,q=s*Math.min(l,1-l),f=n=>Math.round(255*(l-q*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,'0');return'#'+f(0)+f(8)+f(4)};
+    S.imgTheme=[H(a,.45,.12),H(a,.38,.2),H(a,.5,.07),H(a,.4,.97),H(a,.25,.8),H(a,.3,.38),H(b,.9,.7),H((b+150)%360,.65,.78),H(b,.6,.09),H((b+150)%360,.6,.09)].join(' ');
+    S.theme='Gambar';keep();theme();draw()};im.src=bgData}
+window.bgChanged=()=>{bgData=window.Native?.bg?.()||'';$('bgerr').hidden=true;theme();if(bgData)fromImage()};
+window.bgError=()=>{$('bgerr').textContent='Gambar itu tidak dapat dibuka. Cuba gambar JPG atau PNG lain.';$('bgerr').hidden=false};
+$('themeb').onclick=()=>$('dt').showModal();$('bgpick').onclick=()=>window.Native?.pickBg?.();$('bgtheme').onclick=fromImage;
+$('bgdel').onclick=()=>{window.Native?.delBg?.();bgData='';if(S.theme==='Gambar')S.theme='Plum';S.imgTheme='';keep();theme();draw()};
+$('dim').oninput=()=>{S.dim=+$('dim').value;document.documentElement.style.setProperty('--dim',S.dim/100);keep()};
 // EQ ikut lagu
 let A={fix:[],sug:[]};
 function fixAt(i){if(!A.fix?.length)return 0;const x=Math.max(0,Math.min(8.999,Math.log2(fx(i)/31.25))),k=Math.floor(x);return A.fix[k]+(A.fix[k+1]-A.fix[k])*(x-k)}
@@ -408,7 +454,7 @@ function pickList(){
 $('find').oninput=pickList;$('dq').addEventListener('close',openers);
 const ro=new ResizeObserver(draw);ro.observe(cv);
 auto=window.Native?.speaker?.()||auto;if(!S.dum||S.dum<2&&S.name==='Dum Dum'){mark();Object.assign(S,structuredClone(PRE['Dum Dum']),{name:'Dum Dum',mod:false,power:true})}
-S.dum=2;ui();deck();autoUI();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
+S.dum=2;bgData=window.Native?.bg?.()||'';theme();ui();deck();autoUI();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
 }
 </script>
 </body>
