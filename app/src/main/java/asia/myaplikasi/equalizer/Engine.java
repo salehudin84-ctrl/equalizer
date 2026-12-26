@@ -6,7 +6,7 @@ import android.os.Build;
 /** Kesan bunyi pada satu sesi audio. Sesi 0 ialah semua bunyi telefon. */
 class Engine {
     private static final int PRIORITY = 1000;
-    private DynamicsProcessing dp;   // Android 9+: 10 band dan limiter
+    private DynamicsProcessing dp;   // Android 9+: 31 band, pemampat dan limiter
     private Equalizer eq;            // telefon lain: band asal telefon
     private LoudnessEnhancer loud;
     private Virtualizer virt;
@@ -15,7 +15,7 @@ class Engine {
         if (Build.VERSION.SDK_INT >= 28) {
             try {
                 DynamicsProcessing.Config c = new DynamicsProcessing.Config.Builder(
-                        DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, 10, false, 0, false, 0, true).build();
+                        DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, 31, true, 4, false, 0, true).build();
                 dp = new DynamicsProcessing(PRIORITY, session, c);
             } catch (RuntimeException e) { dp = null; }
         }
@@ -33,25 +33,26 @@ class Engine {
         boolean good = false;
         try {
             if (dp != null) {
-                DynamicsProcessing.Eq e = new DynamicsProcessing.Eq(true, true, 10);
-                for (int i = 0; i < 10; i++) {
+                DynamicsProcessing.Eq e = new DynamicsProcessing.Eq(true, true, 31);
+                for (int i = 0; i < 31; i++) {
                     DynamicsProcessing.EqBand b = e.getBand(i);
                     b.setEnabled(true);
-                    b.setCutoffFrequency(i == 9 ? 20000 : (float) Math.sqrt(Cfg.FREQ[i] * Cfg.FREQ[i + 1]));
-                    b.setGain(c.g[i]);
+                    b.setCutoffFrequency(i == 30 ? 20480 : Cfg.center(i) * 1.1225f);
+                    b.setGain(c.fine[i]);
                 }
                 dp.setPreEqAllChannelsTo(e);
+                dp.setMbcAllChannelsTo(punch(c.power));
                 dp.setInputGainAllChannelsTo(c.inputGain());
                 dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, 1, 60, 10, -2, 0));
                 good = dp.setEnabled(true) == AudioEffect.SUCCESS;
             } else if (eq != null) {
                 short[] r = eq.getBandLevelRange();
                 for (short b = 0; b < eq.getNumberOfBands(); b++) {
-                    float mb = 100 * gainAt(c, eq.getCenterFreq(b) / 1000f);
+                    float mb = 100 * c.at(eq.getCenterFreq(b) / 1000f);
                     eq.setBandLevel(b, (short) Cfg.clamp(mb, r[0], r[1]));
                 }
                 good = eq.setEnabled(true) == AudioEffect.SUCCESS;
-                if (loud != null) { loud.setTargetGain((int) Math.max(0, (c.vol - 100) * 10)); loud.setEnabled(c.vol > 100); }
+                if (loud != null) { int mB = (int) (Math.max(0, c.vol - 100) * 7.5f) + (c.power ? 500 : 0); loud.setTargetGain(mB); loud.setEnabled(mB > 0); }
             }
         } catch (RuntimeException e) { good = false; }
         try {
@@ -63,14 +64,13 @@ class Engine {
         return good;
     }
 
-    private static float gainAt(Cfg c, float hz) {
-        float[] f = Cfg.FREQ;
-        if (hz <= f[0]) return c.g[0];
-        for (int i = 1; i < 10; i++) if (hz <= f[i]) {
-            float t = (float) (Math.log(hz / f[i - 1]) / Math.log(f[i] / f[i - 1]));
-            return c.g[i - 1] + t * (c.g[i] - c.g[i - 1]);
-        }
-        return c.g[9];
+    /** Pemampat 4 jalur: angkat bunyi perlahan dan tahan puncak, supaya padat tanpa pecah. */
+    private static DynamicsProcessing.Mbc punch(boolean on) {
+        float[][] b = {{120, 15, 120, 3, -24, 7}, {500, 10, 100, 2.5f, -24, 5}, {4000, 5, 80, 2.5f, -26, 6}, {20000, 3, 60, 2.5f, -28, 6}};
+        DynamicsProcessing.Mbc m = new DynamicsProcessing.Mbc(true, on, b.length);
+        for (int i = 0; i < b.length; i++)
+            m.setBand(i, new DynamicsProcessing.MbcBand(on, b[i][0], b[i][1], b[i][2], b[i][3], b[i][4], 6, -90, 1, 0, b[i][5]));
+        return m;
     }
 
     void release() {

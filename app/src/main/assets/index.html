@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <div class="row"><button id="pick" aria-haspopup="dialog"><span id="pname2"></span></button><button id="saveb" style="min-height:52px">Simpan</button></div>
 <div class="knobs"><div class="knob" id="kb"></div><div class="knob" id="kv"></div></div>
 </section>
-<section id="pv"><div class="knob big" id="kl"></div><p class="note" id="loud" style="text-align:center"></p></section>
+<section id="pv"><div class="knob big" id="kl"></div><p class="note" id="loud" style="text-align:center"></p><label class="row" style="min-height:44px;margin-bottom:12px"><input type="checkbox" id="power2" style="min-height:26px;width:26px;flex:none;accent-color:var(--hot)"><span><b>Mod Power</b><br><span style="color:var(--mute);font-size:14px">Bunyi lebih padat dan kuat. Matikan untuk bunyi asli yang lebih lembut.</span></span></label></section>
 <canvas id="view" role="img" aria-label="Lengkung equalizer"></canvas>
 <section id="pe2">
 <style>
@@ -96,11 +96,13 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 <script>
 {
 const $=i=>document.getElementById(i),au=$('au'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const F=[31,62,125,250,500,1000,2000,4000,8000,16000],MAX=12,Q=1.41;
+const F=[31,62,125,250,500,1000,2000,4000,8000,16000],MAX=15,Q=1.41;
 // reverb: label, seconds, wet mix, pre-delay seconds
 const SP={none:['Tiada',0,0,0],plate:['Plate',1.4,.28,0],sroom:['Bilik kecil',.35,.22,.003],lroom:['Bilik besar',.8,.26,.01],mhall:['Dewan sederhana',1.8,.3,.02],lhall:['Dewan besar',3,.36,.03]};
 // name | 10 bands in dB | bass 0-10 | virtualizer 0-10 | space
-const PRE=Object.fromEntries(`British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
+const PRE=Object.fromEntries(`Power Max|3 6 6 3 0 1 3 5 5 4|5|4
+Power Bass|8 9 7 3 0 0 1 2 3 2|8|2
+British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
 British Vintage|-2 3 5 4 2 1 1 0 -2 -5|2
 British Stage|-2 5 4 0 -2 1 4 5 3 0|5|3
 Normal|0 0 0 0 0 0 0 0 0 0
@@ -137,7 +139,7 @@ Gather|3 3 2 0 1 2 2 2 2 1|2|3
 ACG|2 3 1 0 1 3 3 2 3 3|1|3
 Ceramah|-8 -6 -3 0 2 4 5 3 0 -3
 Live|-1 0 2 2 2 2 1 2 2 1|1|5|lroom`.split('\n').map(l=>{const[n,g,b,v,s]=l.split('|');return[n,{g:g.split(' ').map(Number),bass:+b||0,virt:+v||0,space:s||'none'}]}));
-let S={...structuredClone(PRE['British Rock']),name:'British Rock',mod:false,vol:100,on:true,tab:'e',mine:{}};
+let S={...structuredClone(PRE['British Rock']),name:'British Rock',mod:false,vol:100,power:true,on:true,tab:'e',mine:{}};
 try{const o=JSON.parse(localStorage.getItem('eq2'));if(o&&o.g?.length===10&&SP[o.space])S={...S,...o}}catch{}
 const keep=()=>{try{localStorage.setItem('eq2',JSON.stringify(S))}catch{}};
 const KEYS=['g','bass','virt','space','name','mod'],snap=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,S[k]])));
@@ -156,7 +158,7 @@ const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
 const SH=[1,.95,.4,.1,0,0,0,0,0,0];
 function apply(){
   curve=Array.from({length:N},(_,i)=>resp(fx(i)));
-  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,name:S.name+(S.mod?' (diubah)':''),g:S.g.map((v,i)=>v+S.bass*1.2*SH[i])}));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),g:S.g.map((v,i)=>v+S.bass*1.2*SH[i])}));
   clearTimeout(st);st=setTimeout(status,500);
 }
 let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
@@ -174,15 +176,15 @@ function knob(id,label,max,get,put,fmt,big){
   e.onkeydown=v=>{const s=max>50?5:1,d={ArrowUp:s,ArrowRight:s,ArrowDown:-s,ArrowLeft:-s}[v.key];if(!d)return;v.preventDefault();mark();put(clamp(get()+d,0,max));ui()};
   return()=>{const t=get()/max,p=pt(42,t);e.querySelector('.a').setAttribute('d',t?arc(t):'');e.querySelector('.d').setAttribute('cx',p[0]);e.querySelector('.d').setAttribute('cy',p[1]);e.querySelector('text').textContent=fmt(get());e.setAttribute('aria-valuenow',get());T.forEach((x,i)=>x.setAttribute('stroke',t&&i/30<=t+.001?'#ffb199':'#5d4276'))};
 }
-const paint=[knob('kb','Bass Boost',20,()=>S.bass*2,v=>{S.bass=v/2;S.mod=true},v=>v*5+'%'),knob('kv','Virtualizer',20,()=>S.virt*2,v=>{S.virt=v/2;S.mod=true},v=>v*5+'%'),knob('kl','Volume',200,()=>S.vol,v=>S.vol=v,v=>v+'%',1)];
-$('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${f} Hz" aria-valuemin="-12" aria-valuemax="12"><i></i></div><span>${f<1000?f:f/1000+'k'}</span></div>`).join('');
+const paint=[knob('kb','Bass Boost',20,()=>S.bass*2,v=>{S.bass=v/2;S.mod=true},v=>v*5+'%'),knob('kv','Virtualizer',20,()=>S.virt*2,v=>{S.virt=v/2;S.mod=true},v=>v*5+'%'),knob('kl','Volume',300,()=>S.vol,v=>S.vol=v,v=>v+'%',1)];
+$('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${f} Hz" aria-valuemin="-15" aria-valuemax="15"><i></i></div><span>${f<1000?f:f/1000+'k'}</span></div>`).join('');
 const sl=[...document.querySelectorAll('.sl')],sg=v=>v>0?'+'+v:''+v;
 function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
-  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
+  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
   const e=S.tab==='e';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=e;$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',!e);
-  $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 200% untuk lagu yang terlalu perlahan.';
+  $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
 }
 const use=(n,p)=>{mark();Object.assign(S,structuredClone(p),{name:n,mod:false});ui()};
@@ -197,6 +199,7 @@ sl.forEach((e,i)=>{
   e.ondblclick=()=>{S.g[i]=0;ui()};
   e.onkeydown=v=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:3,PageDown:-3}[v.key];if(!d)return;v.preventDefault();mark();S.g[i]=clamp(S.g[i]+d,-MAX,MAX);S.mod=true;ui()};
 });
+$('power2').onchange=e=>{S.power=e.target.checked;ui()};
 $('compat').onchange=e=>{S.compat=e.target.checked;ui()};
 $('power').onclick=()=>{S.on=!S.on;ui()};$('te').onclick=()=>{S.tab='e';ui()};$('tv').onclick=()=>{S.tab='v';ui()};
 $('flat').onclick=()=>use('Flat',PRE.Flat);

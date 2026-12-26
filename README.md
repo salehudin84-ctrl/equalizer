@@ -1,9 +1,9 @@
 # Equalizer Muzik (Android)
 
-Equalizer 10 band untuk bunyi app lain pada telefon. Android 8.0 ke atas. Tiada kebenaran internet atau mikrofon.
+Equalizer 10 slider (31 band dalaman pada Android 9+), Mod Power dan limiter, untuk bunyi app lain pada telefon. Android 8.0 ke atas. Tiada kebenaran internet atau mikrofon.
 
 ## Bina APK
-Tolak kod ke GitHub. Tab **Actions > Bina APK** akan menghasilkan `EqualizerMuzik-apk`.
+Tolak kod ke GitHub. APK terkini ada di **Releases**.
 Atau buka folder ini dalam Android Studio dan pilih Build APK.
 
 `app/debug.keystore` ialah kunci ujian sahaja. Guna kunci release sendiri untuk gedung app.
