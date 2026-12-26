@@ -61,6 +61,33 @@ public class EqService extends Service {
         return START_STICKY;
     }
 
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private Cfg moving;
+    private double phase;
+    private final Runnable spin = new Runnable() {
+        @Override public void run() {
+            Cfg c = moving;
+            if (c == null) return;
+            if (!getSystemService(android.media.AudioManager.class).isMusicActive()) { h.postDelayed(this, 700); return; }
+            phase = (phase + 2 * Math.PI * 0.08 / Surround.seconds(c.sur)) % (2 * Math.PI);
+            place(c, Surround.move(c.sur, c.depth, phase));
+            h.postDelayed(this, 80);
+        }
+    };
+
+    private void place(Cfg c, float[][] o) {
+        if (global != null) global.move(c, o);
+        for (Engine e : sessions.values()) e.move(c, o);
+    }
+
+    private void surround(Cfg c) {
+        PlayerService.room(c);
+        boolean was = moving != null;
+        moving = c.sur > 1 ? c : null;
+        if (moving != null && !was) h.post(spin);
+        if (moving == null && was) { h.removeCallbacks(spin); phase = 0; place(c, new float[2][4]); }
+    }
+
     void refresh() { if (Cfg.load(this).on) getSystemService(NotificationManager.class).notify(1, note(Cfg.load(this))); }
 
     void update() {
@@ -92,6 +119,7 @@ public class EqService extends Service {
             }
             status = any ? "sessionOn" : "session";
         }
+        surround(c);
     }
 
     private Notification note(Cfg c) {
@@ -108,6 +136,9 @@ public class EqService extends Service {
     @Override public void onDestroy() {
         unregisterReceiver(player);
         auto.stop();
+        moving = null;
+        h.removeCallbacks(spin);
+        PlayerService.room(null);
         if (!MainActivity.visible) Levels.I.stop();
         live = null;
         known.clear();

@@ -57,8 +57,8 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <section id="pauto">
 <style>
 #pauto{background:var(--plate);border-radius:14px;padding:12px 14px;margin:12px 0}#pauto p{margin:8px 0 0;font-size:14px;color:var(--mute)}
-#seg,#langs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:12px;padding:3px;margin-top:8px}
-#seg button,#langs button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true],#langs [aria-pressed=true]{background:var(--hot);color:var(--onhot)}
+#seg,#langs,#sur{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:12px;padding:3px;margin-top:8px}
+#seg button,#langs button,#sur button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true],#sur [aria-pressed=true],#langs [aria-pressed=true]{background:var(--hot);color:var(--onhot)}
 </style>
 <b>EQ ikut lagu</b>
 <div id="seg"><button data-a="0">Manual</button><button data-a="1">Cadang</button><button data-a="2">Auto</button></div>
@@ -114,9 +114,14 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 .sl i::after{content:"";position:absolute;left:7px;right:7px;top:10px;height:2px;background:var(--hot)}
 </style>
 <style>
+#sur{grid-template-columns:repeat(4,1fr)!important}
 .part{display:grid;grid-template-columns:76px minmax(0,1fr) 34px 78px;gap:8px;align-items:center}.part input{padding:0;border:0;background:none;width:100%;accent-color:var(--hot)}
 .part output{text-align:right;font-variant-numeric:tabular-nums}.part button{padding:4px;font-size:14px}.part [aria-pressed=true]{background:var(--cool);border-color:var(--cool);color:var(--oncool)}
 </style>
+<h2 style="margin:18px 0 8px">Surround</h2>
+<div id="sur"><button data-s="0">Mati</button><button data-s="1">3D</button><button data-s="2">4D</button><button data-s="3">5D</button></div>
+<p class="note" id="surt" style="margin:8px 0"></p>
+<div class="part" id="depr" style="grid-template-columns:76px minmax(0,1fr) 48px"><label for="dep">Kedalaman</label><input id="dep" type="range" min="1" max="10" step="1"><output id="depv"></output></div>
 <h2 style="margin:18px 0 8px">Asingkan bunyi</h2>
 <div id="mix"></div>
 <label class="row" style="min-height:44px"><input type="checkbox" id="clear" style="min-height:26px;width:26px;flex:none;accent-color:var(--hot)"><span>Mod Jelas: kurangkan pemampatan supaya setiap bunyi lebih terpisah</span></label>
@@ -180,7 +185,8 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 <script>
 {
 // bahasa: Inggeris ialah asal, Bahasa Malaysia pilihan
-const EN={"Tema dan gambar latar":"Theme and language",
+const EN={"Mati":"Off","Kedalaman":"Depth","Bunyi biasa, tanpa kesan ruang.":"Normal sound, no space effect.","3D: bunyi merebak lebih luas ke kiri dan kanan.":"3D: sound spreads wider to the left and right.","4D: vokal dan muzik bergerak mengelilingi anda. Bass kekal di tengah.":"4D: vocals and music move around you. Bass stays in the centre.","5D: luas, bergerak perlahan, dan gema dewan untuk MP3/MP4 dalam tab Muzik.":"5D: wide, slow movement, plus hall reverb for MP3/MP4 in the Music tab.","Paling jelas dengan fon telinga atau speaker stereo.":"Clearest with headphones or stereo speakers.",
+"Tema dan gambar latar":"Theme and language",
 "Muzik":"Music",
 "App":"Apps",
 "Simpan":"Save",
@@ -313,6 +319,9 @@ const SP={none:['Tiada',0,0,0],plate:['Plate',1.4,.28,0],sroom:['Bilik kecil',.3
 // name | 10 bands in dB | bass 0-10 | virtualizer 0-10 | space
 const PRE=Object.fromEntries(`British Clear|1 4 4 -2 -3 0 2 3 3 1|8|1|5
 D'nBass|3 6 5 1 -3 -2 0 2 3 3|9||6
+Party Speaker|6 7 5 0 -2 -1 1 3 4 3|9||4
+Premium Home|3 4 2 0 -1 0 1 2 3 3|5||4
+Cinema|5 5 2 -1 -1 1 3 3 2 1|7||3
 Power Max|3 6 6 3 0 1 3 5 5 4|5|4|2
 Power Bass|8 9 7 3 0 0 1 2 3 2|8|2
 British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
@@ -388,7 +397,7 @@ function resp(f){
 const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
 function apply(){
   curve=Array.from({length:N},(_,i)=>resp(fx(i)));
-  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:nm(S.name)+(S.mod?tr(' (diubah)'):''),auto:solo<0?S.auto??1:0,clear:!!S.clear,bass:solo<0?S.bass:0,g:F.map(f=>+resp(f).toFixed(2))}));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:nm(S.name)+(S.mod?tr(' (diubah)'):''),sur:solo<0?S.sur||0:0,dep:S.dep??6,auto:solo<0?S.auto??1:0,clear:!!S.clear,bass:solo<0?S.bass:0,g:F.map(f=>+resp(f).toFixed(2))}));
   clearTimeout(st);st=setTimeout(status,500);
 }
 let st;const MSG={off:tr('EQ dimatikan'),global:tr('Aktif untuk semua app'),basic:tr('Aktif (mod asas telefon)'),session:tr('Mod serasi: menunggu app muzik dimainkan'),sessionOn:tr('Aktif pada app muzik'),taken:tr('EQ diambil alih oleh app equalizer lain. Tutup app itu.'),fail:tr('Telefon ini menyekat EQ. Cuba mod serasi.')};
@@ -420,6 +429,7 @@ function ui(){
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent='EQ';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
   const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pauto').hidden=ap||S.tab==='v';for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.a===(S.auto??1));$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
   $('loud').textContent=S.vol>100?tr('Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.'):tr('Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.');
+  const sm=S.sur||0;for(const b of $('sur').children)b.setAttribute('aria-pressed',+b.dataset.s===sm);$('depr').hidden=!sm;$('dep').value=S.dep??6;$('depv').textContent=(S.dep??6)*10+'%';$('surt').textContent=[tr('Bunyi biasa, tanpa kesan ruang.'),tr('3D: bunyi merebak lebih luas ke kiri dan kanan.'),tr('4D: vokal dan muzik bergerak mengelilingi anda. Bass kekal di tengah.'),tr('5D: luas, bergerak perlahan, dan gema dewan untuk MP3/MP4 dalam tab Muzik.')][sm]+(sm?' '+tr('Paling jelas dengan fon telinga atau speaker stereo.'):'');
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
 }
 const use=(n,p)=>{mark();solo=-1;Object.assign(S,{sharp:0,mix:[0,0,0,0],clear:n==='British Clear'},structuredClone(p),{name:n,mod:false});ui()};
@@ -434,6 +444,7 @@ sl.forEach((e,i)=>{
   e.ondblclick=()=>{S.g[i]=0;ui()};
   e.onkeydown=v=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:3,PageDown:-3}[v.key];if(!d)return;v.preventDefault();mark();S.g[i]=clamp(S.g[i]+d,-MAX,MAX);S.mod=true;ui()};
 });
+for(const b of $('sur').children)b.onclick=()=>{S.sur=+b.dataset.s;ui()};$('dep').oninput=()=>{S.dep=+$('dep').value;ui()};
 $('out').onchange=e=>{S.out=e.target.value;ui()};
 $('kick').onclick=()=>{if(P.playing)mus('toggle');const on=!au.paused&&au.dataset.k;au.pause();if(on)return;au.dataset.k='1';au.src=kickU??=demo(true);au.play()};let kickU,demoU;
 $('power2').onchange=e=>{S.power=e.target.checked;ui()};

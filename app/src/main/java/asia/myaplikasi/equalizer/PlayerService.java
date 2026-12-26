@@ -99,6 +99,18 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         } catch (JSONException e) { return "{\"list\":[]}"; }
     }
 
+    // ---- gema bilik untuk 5D (lagu dalam app ini sahaja) ----
+    private android.media.audiofx.EnvironmentalReverb hall;
+    private static float level;
+
+    static void room(Cfg c) {
+        level = c == null || !c.on || c.sur != 3 ? 0 : c.depth / 10 * 0.7f;
+        PlayerService s = self;
+        if (s != null) s.send();
+    }
+
+    private void send() { if (mp != null && hall != null) try { mp.setAuxEffectSendLevel(level); } catch (RuntimeException ignored) { } }
+
     // ---- servis ----
     private final BroadcastReceiver unplug = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { pause(); }
@@ -110,6 +122,21 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         self = this;
         am = getSystemService(AudioManager.class);
         session = am.generateAudioSessionId();
+        try {
+            hall = new android.media.audiofx.EnvironmentalReverb(0, 0);
+            hall.setRoomLevel((short) -400);
+            hall.setRoomHFLevel((short) -900);
+            hall.setDecayTime(1900);
+            hall.setDecayHFRatio((short) 600);
+            hall.setReflectionsLevel((short) -900);
+            hall.setReflectionsDelay(20);
+            hall.setReverbLevel((short) 200);
+            hall.setReverbDelay(35);
+            hall.setDiffusion((short) 1000);
+            hall.setDensity((short) 1000);
+            hall.setEnabled(true);
+        } catch (RuntimeException e) { hall = null; }
+        room(Cfg.load(this));
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs()).setOnAudioFocusChangeListener(this).build();
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("player", Cfg.t(this, "Music player", "Pemain muzik"), NotificationManager.IMPORTANCE_LOW));
         ms = new MediaSession(this, "EqualizerUdin");
@@ -154,6 +181,8 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
             p.setAudioAttributes(attrs());
             p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             p.setDataSource(this, Uri.parse(t.uri));
+            if (hall != null) try { p.attachAuxEffect(hall.getId()); } catch (RuntimeException ignored) { }
+            send();
             if (t.video && holder != null) p.setDisplay(holder);
             p.setOnVideoSizeChangedListener((m, w, h) -> { width = w; height = h; changed(); });
             p.setOnPreparedListener(m -> { if (m != mp) return; prepared = true; fails = 0; if (wantPlay) play(); else show(); });
@@ -275,6 +304,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         EqService.known.remove(session);
         session = 0;
         close();
+        if (hall != null) try { hall.release(); } catch (RuntimeException ignored) { }
         self = null;
         unregisterReceiver(unplug);
         am.abandonAudioFocusRequest(focus);

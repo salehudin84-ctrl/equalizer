@@ -41,15 +41,19 @@ class Engine {
         boolean good = false;
         try {
             if (dp != null) {
-                DynamicsProcessing.Eq e = new DynamicsProcessing.Eq(true, true, 31);
-                for (int i = 0; i < 31; i++) {
-                    DynamicsProcessing.EqBand b = e.getBand(i);
-                    b.setEnabled(true);
-                    b.setCutoffFrequency(i == 30 ? 20480 : Cfg.center(i) * 1.1225f);
-                    b.setGain(c.fine[i]);
+                for (int ch = 0; ch < 2; ch++) {
+                    DynamicsProcessing.Eq e = new DynamicsProcessing.Eq(true, true, 31);
+                    for (int i = 0; i < 31; i++) {
+                        DynamicsProcessing.EqBand b = e.getBand(i);
+                        b.setEnabled(true);
+                        b.setCutoffFrequency(i == 30 ? 20480 : Cfg.center(i) * 1.1225f);
+                        b.setGain(c.fine[i] + Surround.spread(c.sur, c.depth, ch, Cfg.center(i), i));
+                    }
+                    dp.setPreEqByChannelIndex(ch, e);
+                    DynamicsProcessing.Mbc m = new DynamicsProcessing.Mbc(true, c.power || c.sur > 1, BANDS.length);
+                    for (int i = 0; i < BANDS.length; i++) m.setBand(i, band(c, ch, i));
+                    dp.setMbcByChannelIndex(ch, m);
                 }
-                dp.setPreEqAllChannelsTo(e);
-                dp.setMbcAllChannelsTo(punch(c.power, c.clear));
                 dp.setInputGainAllChannelsTo(c.inputGain());
                 dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, 1, 60, 10, -2, 0));
                 good = dp.setEnabled(true) == AudioEffect.SUCCESS;
@@ -71,20 +75,31 @@ class Engine {
         } catch (RuntimeException ignored) { }
         try {
             if (virt != null) {
-                if (c.virt > 0 && virt.getStrengthSupported()) virt.setStrength((short) (c.virt * 100));
-                virt.setEnabled(c.virt > 0);
+                float v = Math.max(c.virt, c.sur > 0 ? c.depth : 0);
+                if (v > 0 && virt.getStrengthSupported()) virt.setStrength((short) (v * 100));
+                virt.setEnabled(v > 0);
             }
         } catch (RuntimeException ignored) { }
         return good;
     }
 
-    /** Pemampat 4 jalur. Jalur bass sengaja lambat dan ringan supaya pukulan "dum" tidak jadi rata. */
-    private static DynamicsProcessing.Mbc punch(boolean on, boolean clear) {
-        float[][] b = {{150, 45, 90, 1.3f, -14, 3}, {500, 15, 100, 2, -20, 2}, {4000, 20, 70, 1.6f, -20, 3}, {20000, 15, 50, 1.4f, -22, 5}};
-        DynamicsProcessing.Mbc m = new DynamicsProcessing.Mbc(true, on, b.length);
-        for (int i = 0; i < b.length; i++)
-            m.setBand(i, new DynamicsProcessing.MbcBand(on, b[i][0], b[i][1], b[i][2], clear ? 1 + (b[i][3] - 1) * 0.4f : b[i][3], b[i][4], 6, -90, 1, 0, clear ? b[i][5] * 0.6f : b[i][5]));
-        return m;
+    /** Pemampat 4 jalur. Jalur bass sengaja lambat dan ringan supaya pukulan D'nBass tidak jadi rata. */
+    private static final float[][] BANDS = {{150, 45, 90, 1.3f, -14, 3}, {500, 15, 100, 2, -20, 2}, {4000, 20, 70, 1.6f, -20, 3}, {20000, 15, 50, 1.4f, -22, 5}};
+    private float[][] offset = new float[2][4];
+
+    private DynamicsProcessing.MbcBand band(Cfg c, int ch, int i) {
+        float[] b = BANDS[i];
+        float ratio = !c.power ? 1 : c.clear ? 1 + (b[3] - 1) * 0.4f : b[3], post = !c.power ? 0 : c.clear ? b[5] * 0.6f : b[5];
+        return new DynamicsProcessing.MbcBand(c.power || c.sur > 1, b[0], b[1], b[2], ratio, b[4], 6, -90, 1, 0, post + offset[ch][i]);
+    }
+
+    /** Gerakkan bunyi antara kiri dan kanan; bass tidak disentuh. */
+    void move(Cfg c, float[][] o) {
+        offset = o;
+        if (dp == null) return;
+        try {
+            for (int ch = 0; ch < 2; ch++) for (int i = 1; i < 4; i++) dp.setMbcBandByChannelIndex(ch, i, band(c, ch, i));
+        } catch (RuntimeException ignored) { }
     }
 
     void release() {
