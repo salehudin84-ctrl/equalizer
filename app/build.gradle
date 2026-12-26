@@ -2,8 +2,11 @@ plugins { id 'com.android.application' }
 android {
     namespace 'asia.myaplikasi.equalizer'
     compileSdk 35
-    defaultConfig { applicationId 'asia.myaplikasi.equalizer'; minSdk 26; targetSdk 35; versionCode 10; versionName '1.9' }
+    defaultConfig { applicationId 'asia.myaplikasi.equalizer'; minSdk 26; targetSdk 35; versionCode 11; versionName '1.9.1' }
     // Kunci ujian sahaja, supaya APK ujian baharu boleh dipasang di atas yang lama. Bukan untuk gedung app.
     signingConfigs { debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
+    // samsung: tanpa akses notifikasi, yang disekat Play Protect untuk app di luar gedung
+    flavorDimensions 'edisi'
+    productFlavors { full { dimension 'edisi' }; samsung { dimension 'edisi' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

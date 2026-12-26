@@ -222,7 +222,9 @@ public class MainActivity extends Activity {
             } catch (SecurityException ignored) { }
             boolean sound = getSystemService(AudioManager.class).isMusicActive();
             if (!access) for (String p : EqService.known.values()) if (!p.isEmpty() && !apps.containsKey(p)) apps.put(p, app(p, null, sound, global));
-            o.put("mic", mic()).put("access", access).put("sound", sound).put("apps", new JSONArray(apps.values()));
+            boolean can = true;
+            try { getPackageManager().getServiceInfo(new ComponentName(this, MediaAccess.class), 0); } catch (PackageManager.NameNotFoundException e) { can = false; }
+            o.put("can", can).put("mic", mic()).put("access", access).put("sound", sound).put("apps", new JSONArray(apps.values()));
         } catch (JSONException | RuntimeException e) {
             return "{\"mic\":" + mic() + ",\"access\":false,\"sound\":false,\"apps\":[]}";
         }

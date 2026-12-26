@@ -364,7 +364,7 @@ function poll(){
   const o=JSON.parse(Native.info()),st=Native.status(),act=o.apps.filter(a=>a.playing),eqd=act.filter(a=>a.eq);
   $('disc').classList.toggle('spin',o.sound);
   $('title').textContent=S.on&&solo>=0?'Menonjolkan: '+PART[solo]:S.on&&eqd.length?'EQ aktif pada '+eqd.map(a=>a.name).join(', '):MSG[st]||'Bersedia';
-  $('micb').hidden=o.mic;$('accb').hidden=o.access;
+  $('micb').hidden=o.mic;$('accb').hidden=o.access||o.can===false;
   $('beat').hidden=!o.mic;$('beat').textContent=live?(!S.on?'Bunyi dikesan, tetapi EQ dimatikan':['global','basic','sessionOn'].includes(st)?'Bunyi sedang melalui equalizer':'Bunyi dikesan, tetapi EQ belum aktif'):o.sound?'Ada bunyi, tetapi telefon tidak memberi data bar':'Tiada bunyi dimainkan';
   const k=JSON.stringify([o,S.on]);if(k===sig)return;sig=k;
   const u=$('apps');u.textContent='';
