@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Equalizer muzik</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#241038;--plate:#38204f;--deep:#170826;--ink:#fff4ee;--mute:#cdb9d8;--line:#5d4276;--hot:#ff7a59;--cool:#7fe0d4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:600;line-height:1.1;margin:0}h1{font-size:26px}h2{font-size:24px}
+button,input,select,.file{font:inherit;font-weight:500;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--plate);padding:8px 14px}
+button,.file{cursor:pointer}.hot{background:var(--hot);border-color:var(--hot);color:#2b0d08}
+:focus-visible,.file:focus-within{outline:3px solid var(--cool);outline-offset:2px}
+main{max-width:860px;margin:auto;padding:16px 16px 190px}
+.row{display:flex;gap:8px;align-items:center}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{justify-content:space-between}
+#power{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 0}
+#power i{width:52px;height:30px;border-radius:15px;background:var(--line);padding:3px;transition:.15s}
+#power i::after{content:"";display:block;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:.15s}
+#power[aria-checked=true] i{background:var(--hot)}#power[aria-checked=true] i::after{margin-left:22px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:8px 0 16px}
+.tabs button{background:none;border:0;border-bottom:3px solid var(--line);border-radius:0;color:var(--mute);font-size:18px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--hot)}
+#pick{flex:1;display:flex;justify-content:space-between;align-items:center;font-size:18px;min-height:52px}
+#pick::after{content:"";width:9px;height:9px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-5px 4px 0 12px}
+#pname2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.knobs{display:grid;grid-template-columns:1fr 1fr;max-width:560px;margin:14px auto 6px;gap:12px}
+.knob{text-align:center}.knob svg{display:block;width:100%;max-width:210px;margin:auto;touch-action:none;cursor:grab;border-radius:50%}
+.knob.big svg{max-width:310px}.knob text{font-weight:600;fill:var(--ink)}
+.knob>span{font-weight:500}.off .knob svg,.off #bands{opacity:.5}
+canvas{display:block;width:100%;height:130px;background:var(--deep);border-radius:14px}
+.note{color:var(--mute);font-size:14px;margin:12px 0}
+</style>
+<header class="row"><h1>Equalizer muzik</h1><button id="power" role="switch"><span></span><i></i></button></header>
+<div class="tabs" role="tablist"><button role="tab" id="tv">Volume</button><button role="tab" id="te">Equalizer</button></div>
+
+<section id="pe">
+<div class="row"><button id="pick" aria-haspopup="dialog"><span id="pname2"></span></button><button id="saveb" style="min-height:52px">Simpan</button></div>
+<div class="knobs"><div class="knob" id="kb"></div><div class="knob" id="kv"></div></div>
+</section>
+<section id="pv"><div class="knob big" id="kl"></div><p class="note" id="loud" style="text-align:center"></p></section>
+<canvas id="view" role="img" aria-label="Lengkung equalizer"></canvas>
+<section id="pe2">
+<style>
+#bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin-top:14px}
+.band{text-align:center;font-size:13px;font-variant-numeric:tabular-nums}.band b{display:block;font-weight:600}.band span{color:var(--mute)}
+.sl{--p:50%;position:relative;height:200px;margin:4px 0;touch-action:none;cursor:ns-resize;border-radius:8px}
+.sl::before{content:"";position:absolute;left:50%;top:12px;bottom:12px;width:8px;margin-left:-4px;border-radius:4px;background:linear-gradient(var(--deep) var(--p),var(--hot) var(--p))}
+.sl i{position:absolute;top:calc(12px + (100% - 24px)*var(--v));left:50%;width:28px;height:22px;margin:-11px 0 0 -14px;border-radius:7px;background:var(--ink);box-shadow:0 3px 0 #0006}
+.sl i::after{content:"";position:absolute;left:7px;right:7px;top:10px;height:2px;background:var(--hot)}
+</style>
+<div id="bands"></div>
+<div class="row" style="flex-wrap:wrap;margin-top:12px"><button id="undo">Undur</button><button id="flat">Set semula</button></div>
+</section>
+<p class="note">Mengubah bunyi semua app yang memakai output bunyi telefon, seperti Spotify dan YouTube. Sesetengah telefon menyekat fungsi ini.</p>
+<label class="row note" style="min-height:44px"><input type="checkbox" id="compat" style="min-height:24px;width:24px;accent-color:var(--hot)"><span>Mod serasi: cuba ini jika bunyi langsung tidak berubah</span></label>
+</main>
+
+<style>
+footer{position:fixed;inset:auto 0 0;background:var(--plate);border-top:1px solid var(--line);padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+footer>div{max-width:828px;margin:auto}
+#title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+#disc{flex:none;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 8%,var(--hot) 9% 32%,var(--deep) 33%);position:relative}
+#disc::after{content:"";position:absolute;left:25px;top:4px;width:2px;height:11px;background:var(--mute)}
+.spin{animation:s 3s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+#seek,#seek:focus{flex:1;padding:0;border:0;min-height:30px;background:none;accent-color:var(--hot)}
+.time{font-size:14px;font-variant-numeric:tabular-nums}
+footer button{padding:0;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%}
+footer svg{width:20px;height:20px;fill:currentColor}
+dialog{width:min(720px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;padding:0;border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0b0313b0}
+dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{justify-content:space-between}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#grid button{display:flex;align-items:center;gap:10px;text-align:left;min-height:58px;padding:8px 12px;line-height:1.15}
+#grid svg{flex:none;width:36px;height:26px;fill:none;stroke:var(--cool);stroke-width:2.5;stroke-linejoin:round}
+#grid [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#2b0d08}#grid [aria-pressed=true] svg{stroke:#2b0d08}
+#songs{list-style:none;margin:0;padding:0}#songs li{display:flex;border-bottom:1px solid var(--line)}
+#songs button{border:0;background:none;padding:12px 4px}#songs .t{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#songs .now{color:var(--hot)}
+#msg{margin:0;padding:0;color:var(--cool);font-size:14px}
+</style>
+<footer><div class="row"><div id="disc"></div><div id="title" role="status" style="white-space:normal"></div><p id="msg" role="status" hidden></p><button id="play" class="hot" style="width:auto;padding:0 16px;border-radius:12px">Uji bunyi</button></div></footer>
+
+<dialog id="dp" aria-labelledby="dph"><div class="row head"><h2 id="dph">Preset</h2><button data-x>Tutup</button></div><div class="body" id="grid"></div></dialog>
+<dialog id="ds" aria-labelledby="dsh"><div class="row head"><h2 id="dsh">Simpan preset</h2><button data-x>Tutup</button></div><form id="save" class="row"><label class="sr" for="pname">Nama preset</label><input id="pname" maxlength="24" placeholder="Nama preset anda" autocomplete="off" style="flex:1"><button class="hot">Simpan</button></form><div class="body" id="mine"></div></dialog>
+<audio id="au" loop></audio>
+
+<script>
+{
+const $=i=>document.getElementById(i),au=$('au'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const F=[31,62,125,250,500,1000,2000,4000,8000,16000],MAX=12,Q=1.41;
+// reverb: label, seconds, wet mix, pre-delay seconds
+const SP={none:['Tiada',0,0,0],plate:['Plate',1.4,.28,0],sroom:['Bilik kecil',.35,.22,.003],lroom:['Bilik besar',.8,.26,.01],mhall:['Dewan sederhana',1.8,.3,.02],lhall:['Dewan besar',3,.36,.03]};
+// name | 10 bands in dB | bass 0-10 | virtualizer 0-10 | space
+const PRE=Object.fromEntries(`British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
+British Vintage|-2 3 5 4 2 1 1 0 -2 -5|2
+British Stage|-2 5 4 0 -2 1 4 5 3 0|5|3
+Normal|0 0 0 0 0 0 0 0 0 0
+Flat|0 0 0 0 0 0 0 0 0 0
+Bass|6 5 4 2 0 0 0 0 0 0|4
+Deep|5 4 3 1 1 0 -1 -3 -4 -5|6|3
+Flow Bass|4 6 5 2 -1 -1 0 1 2 1|5|4
+Electronic Bass|7 6 3 0 -2 0 1 3 4 4|5|3
+Treble Boost|0 0 0 0 0 1 3 5 6 7
+Vocal Boost|-3 -2 -1 1 3 4 4 3 1 0
+Vocals|-2 -3 -2 1 3 4 4 2 1 -1
+Loud|5 4 1 0 -1 0 1 3 5 4|3|2
+Enhance|3 2 1 0 0 1 2 3 3 3|2|3
+Head Phones|3 4 2 0 -1 0 1 2 3 3|2|4
+Pop|-1 1 3 4 3 0 -1 0 1 2||2
+Rock|5 4 2 0 -2 -1 1 3 4 5|2|2
+Heavy Metal|4 3 1 -1 -3 -1 2 4 5 4|3|2
+R&B|3 6 5 1 -2 -1 1 2 3 3|4|2
+Hip Hop|5 4 2 3 -1 -1 1 0 2 3|5|2
+Dance|5 6 4 0 0 -1 -2 1 3 3|4|3
+Electronic|5 4 1 0 -2 1 0 1 4 5|3|4
+DJ|6 5 2 0 -1 0 1 2 4 3|5|4
+Jazz|3 2 1 2 -1 -1 0 1 2 3||2
+Blues|2 3 2 1 0 -1 0 2 2 1|1
+Classical|3 2 1 0 0 0 -1 0 2 3||3
+Piano|1 1 0 2 2 1 3 3 2 2||2
+Acoustic|3 3 2 1 1 1 2 2 2 1||1
+Folk|1 2 2 1 0 1 2 2 1 0||1
+Country|2 2 1 0 0 1 2 3 3 2||1
+Latin|4 3 0 0 -1 -1 -1 0 3 4|2|2
+Lounge|-2 -1 0 2 3 2 0 -1 1 0||3
+Slow|2 2 1 1 0 0 -1 -1 0 0|1|3
+Gather|3 3 2 0 1 2 2 2 2 1|2|3
+ACG|2 3 1 0 1 3 3 2 3 3|1|3
+Ceramah|-8 -6 -3 0 2 4 5 3 0 -3
+Live|-1 0 2 2 2 2 1 2 2 1|1|5|lroom`.split('\n').map(l=>{const[n,g,b,v,s]=l.split('|');return[n,{g:g.split(' ').map(Number),bass:+b||0,virt:+v||0,space:s||'none'}]}));
+let S={...structuredClone(PRE['British Rock']),name:'British Rock',mod:false,vol:100,on:true,tab:'e',mine:{}};
+try{const o=JSON.parse(localStorage.getItem('eq2'));if(o&&o.g?.length===10&&SP[o.space])S={...S,...o}}catch{}
+const keep=()=>{try{localStorage.setItem('eq2',JSON.stringify(S))}catch{}};
+const KEYS=['g','bass','virt','space','name','mod'],snap=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,S[k]])));
+let hist=[];const mark=()=>{const s=snap();if(hist.at(-1)!==s)hist.push(s);if(hist.length>50)hist.shift()};
+
+let ctx;
+function mag(b,a,w){const p=c=>{const r=c[0]+c[1]*Math.cos(w)+c[2]*Math.cos(2*w),i=c[1]*Math.sin(w)+c[2]*Math.sin(2*w);return r*r+i*i};return 10*Math.log10(p(b)/p(a))}
+function resp(f){
+  const sr=ctx?.sampleRate||48000,w=2*Math.PI*f/sr;let d=0;
+  F.forEach((f0,i)=>{const g=S.g[i];if(!g)return;const A=10**(g/40),w0=2*Math.PI*f0/sr,al=Math.sin(w0)/(2*Q),c=-2*Math.cos(w0);d+=mag([1+al*A,c,1-al*A],[1+al/A,c,1-al/A],w)});
+  if(S.bass){const A=10**(S.bass*1.2/40),w0=2*Math.PI*100/sr,c=Math.cos(w0),k=Math.sqrt(2*A)*Math.sin(w0);
+    d+=mag([A*(A+1-(A-1)*c+k),2*A*(A-1-(A+1)*c),A*(A+1-(A-1)*c-k)],[A+1+(A-1)*c+k,-2*(A-1+(A+1)*c),A+1+(A-1)*c-k],w)}
+  return d;
+}
+const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
+const SH=[1,.95,.4,.1,0,0,0,0,0,0];
+function apply(){
+  curve=Array.from({length:N},(_,i)=>resp(fx(i)));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,name:S.name+(S.mod?' (diubah)':''),g:S.g.map((v,i)=>v+S.bass*1.2*SH[i])}));
+  clearTimeout(st);st=setTimeout(status,500);
+}
+let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
+function status(){$('title').textContent=MSG[window.Native?.status()]||'Bersedia'}
+// knobs
+const pt=(r,t)=>{const a=(135+270*t)*Math.PI/180;return[(100+r*Math.cos(a)).toFixed(1),(100+r*Math.sin(a)).toFixed(1)]};
+const arc=t=>`M${pt(66,0)}A66 66 0 ${t>2/3?1:0} 1 ${pt(66,t)}`;
+function knob(id,label,max,get,put,fmt,big){
+  const box=$(id);let ticks='';for(let i=0;i<=30;i++)ticks+=`<path d="M${pt(82,i/30)}L${pt(90,i/30)}"/>`;
+  box.innerHTML=`<svg viewBox="0 0 200 200" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}"><g stroke-width="3.5" stroke-linecap="round">${ticks}</g><path d="${arc(1)}" fill="none" stroke="#170826" stroke-width="10" stroke-linecap="round"/><path class="a" fill="none" stroke="#ff7a59" stroke-width="10" stroke-linecap="round"/><circle cx="100" cy="104" r="55" fill="#170826"/><circle cx="100" cy="100" r="54" fill="#4a2d66"/><circle class="d" r="5" fill="#7fe0d4"/><text x="100" y="110" text-anchor="middle" font-size="${big?32:28}"></text></svg><span>${label}</span>`;
+  const e=box.firstChild,T=[...e.querySelectorAll('g path')];
+  const go=(v,jump)=>{const r=e.getBoundingClientRect();let a=Math.atan2(v.clientY-r.top-r.height/2,v.clientX-r.left-r.width/2)*180/Math.PI-135;a=(a+720)%360;let t=a>270?(a>315?0:1):a/270;if(!jump&&Math.abs(t-get()/max)>.5)return;put(Math.round(t*max));ui()};
+  e.onpointerdown=v=>{mark();e.setPointerCapture(v.pointerId);const r=e.getBoundingClientRect();if(Math.hypot(v.clientX-r.left-r.width/2,v.clientY-r.top-r.height/2)>r.width*.12)go(v,true)};
+  e.onpointermove=v=>{if(e.hasPointerCapture(v.pointerId))go(v)};
+  e.onkeydown=v=>{const s=max>50?5:1,d={ArrowUp:s,ArrowRight:s,ArrowDown:-s,ArrowLeft:-s}[v.key];if(!d)return;v.preventDefault();mark();put(clamp(get()+d,0,max));ui()};
+  return()=>{const t=get()/max,p=pt(42,t);e.querySelector('.a').setAttribute('d',t?arc(t):'');e.querySelector('.d').setAttribute('cx',p[0]);e.querySelector('.d').setAttribute('cy',p[1]);e.querySelector('text').textContent=fmt(get());e.setAttribute('aria-valuenow',get());T.forEach((x,i)=>x.setAttribute('stroke',t&&i/30<=t+.001?'#ffb199':'#5d4276'))};
+}
+const paint=[knob('kb','Bass Boost',20,()=>S.bass*2,v=>{S.bass=v/2;S.mod=true},v=>v*5+'%'),knob('kv','Virtualizer',20,()=>S.virt*2,v=>{S.virt=v/2;S.mod=true},v=>v*5+'%'),knob('kl','Volume',200,()=>S.vol,v=>S.vol=v,v=>v+'%',1)];
+$('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${f} Hz" aria-valuemin="-12" aria-valuemax="12"><i></i></div><span>${f<1000?f:f/1000+'k'}</span></div>`).join('');
+const sl=[...document.querySelectorAll('.sl')],sg=v=>v>0?'+'+v:''+v;
+function ui(){
+  sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
+  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
+  $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
+  const e=S.tab==='e';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=e;$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',!e);
+  $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 200% untuk lagu yang terlalu perlahan.';
+  $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
+}
+const use=(n,p)=>{mark();Object.assign(S,structuredClone(p),{name:n,mod:false});ui()};
+function grid(){
+  const box=$('grid');box.textContent='';
+  for(const[n,p]of[...Object.entries(S.mine),...Object.entries(PRE)]){const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 36 26"><polyline points="${p.g.map((v,i)=>i*3.6+1.8+','+(13-v)).join(' ')}"/></svg>`;b.append(n);b.setAttribute('aria-pressed',n===S.name&&!S.mod);b.onclick=()=>{use(n,p);grid()};box.append(b)}
+}
+function mine(){const box=$('mine');box.textContent='';for(const n in S.mine){const r=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');r.className='row';r.style.marginBottom='8px';t.style.flex=1;t.textContent=n;b.textContent='Padam';b.setAttribute('aria-label','Padam '+n);b.onclick=()=>{delete S.mine[n];if(S.name===n)S.mod=true;mine();ui()};r.append(t,b);box.append(r)}}
+sl.forEach((e,i)=>{
+  const at=y=>{const r=e.getBoundingClientRect();S.g[i]=clamp(Math.round(MAX-(y-r.top-12)/(r.height-24)*2*MAX),-MAX,MAX);S.mod=true;ui()};
+  e.onpointerdown=v=>{mark();e.setPointerCapture(v.pointerId);at(v.clientY)};e.onpointermove=v=>{if(e.hasPointerCapture(v.pointerId))at(v.clientY)};
+  e.ondblclick=()=>{S.g[i]=0;ui()};
+  e.onkeydown=v=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:3,PageDown:-3}[v.key];if(!d)return;v.preventDefault();mark();S.g[i]=clamp(S.g[i]+d,-MAX,MAX);S.mod=true;ui()};
+});
+$('compat').onchange=e=>{S.compat=e.target.checked;ui()};
+$('power').onclick=()=>{S.on=!S.on;ui()};$('te').onclick=()=>{S.tab='e';ui()};$('tv').onclick=()=>{S.tab='v';ui()};
+$('flat').onclick=()=>use('Flat',PRE.Flat);
+$('undo').onclick=()=>{const h=hist.pop();if(h){Object.assign(S,JSON.parse(h));ui()}};
+$('pick').onclick=()=>{grid();$('dp').showModal();$('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};
+$('saveb').onclick=()=>{mine();$('ds').showModal();$('pname').focus()};
+for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-x]').onclick=()=>d.close();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}}
+let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)};
+$('save').onsubmit=e=>{e.preventDefault();const f=$('pname'),n=f.value.trim();if(!n)return;
+  if(Object.hasOwn(PRE,n)){f.setCustomValidity('Nama ini milik preset asal. Cuba nama lain.');f.reportValidity();return}
+  S.mine={...S.mine,[n]:structuredClone({g:S.g,bass:S.bass,virt:S.virt,space:S.space})};S.name=n;S.mod=false;f.value='';$('ds').close();ui();say('Preset “'+n+'” disimpan pada peranti ini.')};
+$('pname').oninput=e=>e.target.setCustomValidity('');
+
+// built-in demo tune, synthesised as a WAV
+function demo(){
+  const sr=44100,L=sr*8,d=new Float32Array(L),beat=sr/2,ch=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]];
+  for(let n=0;n<L;n++){const t=n/sr,b=n%beat/sr,h=n%(beat/2)/sr,c=ch[Math.floor(t/2)],s=Math.floor(n/(beat/2));
+    let v=Math.sin(2*Math.PI*(48*b+9*(1-Math.exp(-b*28))))*Math.exp(-b*9)*.42;
+    v+=(Math.sin(2*Math.PI*c[0]/2*t)+.3*Math.sin(2*Math.PI*c[0]*t))*.17*Math.exp(-h*3);
+    const p=c[s%3]*2;for(let k=1;k<7;k++)v+=Math.sin(2*Math.PI*p*k*t)/k*.09*Math.exp(-h*(5+k))*Math.min(1,h*300);
+    for(const q of c)v+=Math.sin(2*Math.PI*q*t)*.03;
+    v+=(Math.random()*2-1)*Math.exp(-h*(s%2?35:80))*.09;
+    if(Math.floor(n/beat)%2)v+=(Math.random()*2-1)*Math.exp(-b*18)*.13;
+    d[n]=v*Math.min(1,(L-n)/400,n/50)}
+  const w=new DataView(new ArrayBuffer(44+L*2)),str=(o,s)=>[...s].forEach((c,i)=>w.setUint8(o+i,c.charCodeAt(0)));
+  str(0,'RIFF');w.setUint32(4,36+L*2,true);str(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);w.setUint32(24,sr,true);w.setUint32(28,sr*2,true);w.setUint16(32,2,true);w.setUint16(34,16,true);str(36,'data');w.setUint32(40,L*2,true);
+  for(let n=0;n<L;n++)w.setInt16(44+n*2,clamp(d[n],-1,1)*32767,true);
+  return URL.createObjectURL(new Blob([w],{type:'audio/wav'}));
+}
+$('play').onclick=()=>{if(!au.src)au.src=demo();au.paused?au.play():au.pause()};
+au.onplay=()=>{$('play').textContent='Henti';$('disc').className='spin'};au.onpause=()=>{$('play').textContent='Uji bunyi';$('disc').className=''};
+const cv=$('view'),g=cv.getContext('2d');
+function draw(){
+  const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
+  g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+  const Y=d=>H/2-d/18*(H/2-6),y=d=>clamp(Y(S.on?d:0),3,H-3);
+  g.fillStyle='#ff7a5955';g.beginPath();g.moveTo(0,H);curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,y(d)));g.lineTo(W,H);g.fill();
+  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(Y(S.on?d:0),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#7fe0d4';g.stroke();
+}
+const ro=new ResizeObserver(draw);ro.observe(cv);
+ui();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
+}
+</script>
+</body>
+</html>

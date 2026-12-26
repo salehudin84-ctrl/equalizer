@@ -1,0 +1,93 @@
+package asia.myaplikasi.equalizer;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.ServiceInfo;
+import android.media.audiofx.AudioEffect;
+import android.os.*;
+import java.util.*;
+
+/** Mengekalkan EQ walaupun skrin app ditutup. */
+public class EqService extends Service {
+    static final String OFF = "asia.myaplikasi.equalizer.OFF";
+    static volatile String status = "off";
+    private Engine global;
+    private final Map<Integer, Engine> sessions = new HashMap<>();
+    private final Set<Integer> known = new HashSet<>();
+
+    // App muzik mengumumkan sesi audionya; digunakan dalam mod serasi
+    private final BroadcastReceiver player = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            int id = i.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0);
+            if (id <= 0) return;
+            if (AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION.equals(i.getAction())) known.add(id);
+            else { known.remove(id); Engine e = sessions.remove(id); if (e != null) e.release(); }
+            update();
+        }
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel("eq", "Equalizer aktif", NotificationManager.IMPORTANCE_LOW));
+        IntentFilter f = new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
+        f.addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(player, f, Context.RECEIVER_EXPORTED);
+        else registerReceiver(player, f);
+    }
+
+    @Override public int onStartCommand(Intent i, int flags, int startId) {
+        Cfg c = Cfg.load(this);
+        Notification n = note(c);
+        if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        else startForeground(1, n);
+        if (i != null && OFF.equals(i.getAction())) { Cfg.setOn(this, false); c.on = false; }
+        if (!c.on) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
+        update();
+        return START_STICKY;
+    }
+
+    private void update() {
+        Cfg c = Cfg.load(this);
+        if (!c.on) return;
+        if (!c.compat) {
+            for (Engine e : sessions.values()) e.release();
+            sessions.clear();
+            if (global == null) global = new Engine(0);
+            boolean good = global.ok() && global.apply(c);
+            if (!good) {   // app lain mungkin mengambil alih: cuba sekali lagi
+                global.release();
+                global = new Engine(0);
+                good = global.ok() && global.apply(c);
+            }
+            status = !good ? "fail" : global.full() ? "global" : "basic";
+        } else {
+            if (global != null) { global.release(); global = null; }
+            boolean any = false;
+            for (int id : known) {
+                Engine e = sessions.get(id);
+                if (e == null) sessions.put(id, e = new Engine(id));
+                any |= e.apply(c);
+            }
+            status = any ? "sessionOn" : "session";
+        }
+    }
+
+    private Notification note(Cfg c) {
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent off = PendingIntent.getService(this, 1, new Intent(this, EqService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, "eq").setSmallIcon(R.drawable.ic_eq).setContentTitle("Equalizer aktif")
+                .setContentText(c.name).setContentIntent(open).setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, "Matikan", off).build()).build();
+    }
+
+    @Override public void onDestroy() {
+        unregisterReceiver(player);
+        if (global != null) global.release();
+        for (Engine e : sessions.values()) e.release();
+        status = "off";
+        super.onDestroy();
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+}
