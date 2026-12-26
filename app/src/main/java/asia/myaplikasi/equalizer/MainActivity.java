@@ -48,9 +48,80 @@ public class MainActivity extends Activity {
             v.setPadding(i.left, i.top, i.right, i.bottom);
             return WindowInsets.CONSUMED;
         });
+        PlayerService.init(this);
+        if (b == null) view(getIntent());
         web.loadUrl("file:///android_asset/index.html");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); view(i); }
+
+    /** Fail yang dibuka dari pengurus fail melalui "Buka dengan". */
+    private void view(Intent i) {
+        if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) add(Collections.singletonList(i.getData()));
+    }
+
+    private void pickFiles() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try { startActivityForResult(i, 7); } catch (RuntimeException e) { PlayerService.error = "Telefon ini tiada pemilih fail."; }
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent d) {
+        super.onActivityResult(code, result, d);
+        if (code != 7 || result != RESULT_OK || d == null) return;
+        List<Uri> l = new ArrayList<>();
+        if (d.getClipData() != null) for (int i = 0; i < d.getClipData().getItemCount(); i++) l.add(d.getClipData().getItemAt(i).getUri());
+        else if (d.getData() != null) l.add(d.getData());
+        add(l);
+    }
+
+    private void add(List<Uri> uris) {
+        new Thread(() -> {
+            List<PlayerService.Track> got = new ArrayList<>();
+            for (Uri u : uris) {
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (RuntimeException ignored) { }
+                String name = null, type = null;
+                try (android.database.Cursor c = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst()) name = c.getString(0);
+                } catch (RuntimeException ignored) { }
+                try { type = getContentResolver().getType(u); } catch (RuntimeException ignored) { }
+                if (name == null) name = u.getLastPathSegment();
+                if (name == null) name = "Fail";
+                boolean video = type != null ? type.startsWith("video/") : name.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|mkv|webm|3gp|mov)");
+                got.add(new PlayerService.Track(u.toString(), name.replaceFirst("\\.[A-Za-z0-9]{2,4}$", ""), video));
+            }
+            main.post(() -> {
+                if (got.isEmpty()) return;
+                int at = PlayerService.tracks.size();
+                PlayerService.tracks.addAll(got);
+                PlayerService.save(this);
+                playAt(at);
+            });
+        }).start();
+    }
+
+    private void playAt(int i) {
+        if (i < 0 || i >= PlayerService.tracks.size()) return;
+        web.evaluateJavascript("document.getElementById('au').pause()", null);
+        PlayerService.send(this, PlayerService.PLAY, i);
+        PlayerService.index = i;
+        if (PlayerService.tracks.get(i).video) startActivity(new Intent(this, VideoActivity.class));
+    }
+
+    /** Arahan daripada tab Muzik. */
+    private void music(String cmd, int v) {
+        switch (cmd) {
+            case "pick": pickFiles(); break;
+            case "play": playAt(v); break;
+            case "watch": startActivity(new Intent(this, VideoActivity.class)); break;
+            case "seek": PlayerService.seek(v); break;
+            case "remove": PlayerService.remove(this, v); break;
+            case "repeat": PlayerService.repeat = (PlayerService.repeat + 1) % 3; PlayerService.save(this); break;
+            case "shuffle": PlayerService.shuffle = !PlayerService.shuffle; PlayerService.save(this); break;
+            default: if (PlayerService.current() != null) PlayerService.send(this, cmd, 0);
+        }
     }
 
     @Override protected void onResume() { super.onResume(); web.onResume(); if (mic()) levels.start(); sync(); }
@@ -188,6 +259,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String levels() { return levels.read(); }
         @JavascriptInterface public String info() { return MainActivity.this.info(); }
         @JavascriptInterface public String icon(String pkg) { return MainActivity.this.icon(pkg); }
+        @JavascriptInterface public String player() { return PlayerService.state(); }
+        @JavascriptInterface public void music(String cmd, int v) { main.post(() -> MainActivity.this.music(cmd, v)); }
         @JavascriptInterface public String launchers() { return MainActivity.this.launchers(); }
         @JavascriptInterface public void toggle(String pkg) { MainActivity.this.toggle(pkg); }
         @JavascriptInterface public void open(String pkg) {

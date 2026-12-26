@@ -75,6 +75,8 @@ public class EqService extends Service {
         } else {
             live = null;
             if (global != null) { global.release(); global = null; }
+            int own = PlayerService.session;
+            if (own != 0) known.put(own, getPackageName());
             boolean any = false;
             for (int id : known.keySet()) {
                 Engine e = sessions.get(id);
