@@ -15,6 +15,8 @@ class Cfg {
     final float[] fine = new float[31];
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("eq", Context.MODE_PRIVATE); }
+    /** Teks ikut bahasa pilihan; Inggeris ialah asal. */
+    static String t(Context c, String en, String ms) { return prefs(c).getBoolean("ms", false) ? ms : en; }
     static void save(Context c, String json) { prefs(c).edit().putString("cfg", json).apply(); }
 
     static Cfg load(Context c) {

@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     private void pickFiles() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        try { startActivityForResult(i, 7); } catch (RuntimeException e) { PlayerService.error = "Telefon ini tiada pemilih fail."; }
+        try { startActivityForResult(i, 7); } catch (RuntimeException e) { PlayerService.error = Cfg.t(this, "This phone has no file picker.", "Telefon ini tiada pemilih fail."); }
     }
 
     @Override protected void onActivityResult(int code, int result, Intent d) {
@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
                 } catch (RuntimeException ignored) { }
                 try { type = getContentResolver().getType(u); } catch (RuntimeException ignored) { }
                 if (name == null) name = u.getLastPathSegment();
-                if (name == null) name = "Fail";
+                if (name == null) name = "File";
                 boolean video = type != null ? type.startsWith("video/") : name.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|mkv|webm|3gp|mov)");
                 got.add(new PlayerService.Track(u.toString(), name.replaceFirst("\\.[A-Za-z0-9]{2,4}$", ""), video));
             }
@@ -318,6 +318,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String auto() { return AutoEq.json(); }
         @JavascriptInterface public void accept() {
             main.post(() -> { try { startForegroundService(new Intent(MainActivity.this, EqService.class).setAction(EqService.USE)); } catch (RuntimeException ignored) { } });
+        }
+        @JavascriptInterface public void lang(String l) {
+            boolean ms = l.equals("ms");
+            if (Cfg.prefs(MainActivity.this).getBoolean("ms", false) == ms) return;
+            Cfg.prefs(MainActivity.this).edit().putBoolean("ms", ms).apply();
+            PlayerService.error = "";
+            main.postDelayed(push, 60);   // segarkan notifikasi
         }
         @JavascriptInterface public String bg() { return MainActivity.this.bg(); }
         @JavascriptInterface public void delBg() { bgFile().delete(); }

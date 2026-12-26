@@ -76,7 +76,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
 
     static void send(Context c, String action, int i) {
         try { c.startForegroundService(new Intent(c, PlayerService.class).setAction(action).putExtra("i", i)); }
-        catch (RuntimeException e) { error = "Pemain tidak dapat dimulakan."; }
+        catch (RuntimeException e) { error = Cfg.t(c, "The player could not start.", "Pemain tidak dapat dimulakan."); }
     }
 
     static boolean playing() { PlayerService s = self; try { return s != null && prepared && s.mp.isPlaying(); } catch (RuntimeException e) { return false; } }
@@ -111,7 +111,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         am = getSystemService(AudioManager.class);
         session = am.generateAudioSessionId();
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs()).setOnAudioFocusChangeListener(this).build();
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("player", "Pemain muzik", NotificationManager.IMPORTANCE_LOW));
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("player", Cfg.t(this, "Music player", "Pemain muzik"), NotificationManager.IMPORTANCE_LOW));
         ms = new MediaSession(this, "EqualizerUdin");
         ms.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { play(); }
@@ -168,7 +168,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
 
     private void failed() {
         Track t = current();
-        String msg = "\u201c" + (t == null ? "" : t.name) + "\u201d tidak dapat dimainkan. Fail mungkin sudah dipadam atau formatnya tidak disokong.";
+        String msg = "\u201c" + (t == null ? "" : t.name) + Cfg.t(this, "\u201d cannot be played. The file may have been deleted or its format is not supported.", "\u201d tidak dapat dimainkan. Fail mungkin sudah dipadam atau formatnya tidak disokong.");
         close();
         if (++fails < tracks.size() && next(false) != index) { index = next(false); open(true); }
         else { fails = 0; show(); }
@@ -263,11 +263,11 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private Notification note() {
         Track t = current();
         boolean on = playing() || wantPlay;
-        return new Notification.Builder(this, "player").setSmallIcon(R.drawable.ic_eq).setContentTitle(t == null ? "Pemain muzik" : t.name).setContentText("Equalizer Udin")
+        return new Notification.Builder(this, "player").setSmallIcon(R.drawable.ic_eq).setContentTitle(t == null ? Cfg.t(this, "Music player", "Pemain muzik") : t.name).setContentText("Equalizer Udin")
                 .setContentIntent(PendingIntent.getActivity(this, 3, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
-                .addAction(act(android.R.drawable.ic_media_previous, "Sebelum", PREV, 4))
-                .addAction(on ? act(android.R.drawable.ic_media_pause, "Jeda", TOGGLE, 5) : act(android.R.drawable.ic_media_play, "Main", TOGGLE, 5))
-                .addAction(act(android.R.drawable.ic_media_next, "Seterusnya", NEXT, 6))
+                .addAction(act(android.R.drawable.ic_media_previous, Cfg.t(this, "Previous", "Sebelum"), PREV, 4))
+                .addAction(on ? act(android.R.drawable.ic_media_pause, Cfg.t(this, "Pause", "Jeda"), TOGGLE, 5) : act(android.R.drawable.ic_media_play, Cfg.t(this, "Play", "Main"), TOGGLE, 5))
+                .addAction(act(android.R.drawable.ic_media_next, Cfg.t(this, "Next", "Seterusnya"), NEXT, 6))
                 .setStyle(new Notification.MediaStyle().setMediaSession(ms.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).setOngoing(on).build();
     }
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Equalizer Udin</title>
@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <section id="pe">
 <div class="row"><button id="pick" aria-haspopup="dialog"><span id="pname2"></span></button><button id="saveb" style="min-height:52px">Simpan</button></div>
 <div class="knobs"><div class="knob" id="kb"></div><div class="knob" id="ks"></div><div class="knob" id="kv"></div></div>
-<div class="row" style="margin:10px 0 12px;flex-wrap:wrap"><label class="sr" for="out">Jenis speaker</label><select id="out" style="flex:1 1 180px"><option value="auto">Speaker: kesan sendiri</option><option value="phone">Speaker telefon / tablet</option><option value="big">Bluetooth, speaker besar atau fon</option></select><button id="kick">Uji dum dum</button></div>
+<div class="row" style="margin:10px 0 12px;flex-wrap:wrap"><label class="sr" for="out">Jenis speaker</label><select id="out" style="flex:1 1 180px"><option value="auto">Speaker: kesan sendiri</option><option value="phone">Speaker telefon / tablet</option><option value="big">Bluetooth, speaker besar atau fon</option></select><button id="kick">Uji D'nBass</button></div>
 </section>
 <section id="pv"><div class="knob big" id="kl"></div><p class="note" id="loud" style="text-align:center"></p><label class="row" style="min-height:44px;margin-bottom:12px"><input type="checkbox" id="power2" style="min-height:26px;width:26px;flex:none;accent-color:var(--hot)"><span><b>Mod Power</b><br><span style="color:var(--mute);font-size:14px">Bunyi lebih padat dan kuat. Matikan untuk bunyi asli yang lebih lembut.</span></span></label></section>
 <canvas id="view" role="img" aria-label="Lengkung equalizer"></canvas>
@@ -57,8 +57,8 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <section id="pauto">
 <style>
 #pauto{background:var(--plate);border-radius:14px;padding:12px 14px;margin:12px 0}#pauto p{margin:8px 0 0;font-size:14px;color:var(--mute)}
-#seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:12px;padding:3px;margin-top:8px}
-#seg button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true]{background:var(--hot);color:var(--onhot)}
+#seg,#langs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:12px;padding:3px;margin-top:8px}
+#seg button,#langs button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true],#langs [aria-pressed=true]{background:var(--hot);color:var(--onhot)}
 </style>
 <b>EQ ikut lagu</b>
 <div id="seg"><button data-a="0">Manual</button><button data-a="1">Cadang</button><button data-a="2">Auto</button></div>
@@ -156,12 +156,16 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 
 <dialog id="dp" aria-labelledby="dph"><div class="row head"><h2 id="dph">Preset</h2><button data-x>Tutup</button></div><div class="body" id="grid"></div></dialog>
 <dialog id="dq" aria-labelledby="dqh"><div class="row head"><h2 id="dqh">Pilih app</h2><button data-x>Siap</button></div><div style="padding-top:0"><label class="sr" for="find">Cari app</label><input id="find" type="search" placeholder="Cari app" autocomplete="off" style="width:100%"></div><div class="body" id="all"></div></dialog>
-<dialog id="dt" aria-labelledby="dth"><div class="row head"><h2 id="dth">Tema</h2><button data-x>Siap</button></div><div class="body">
+<dialog id="dt" aria-labelledby="dth"><div class="row head"><h2 id="dth">Tema dan bahasa</h2><button data-x>Siap</button></div><div class="body">
 <style>
+#langs{grid-template-columns:1fr 1fr!important}
 #themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}#themes button{padding:0 0 8px;overflow:hidden;font-size:14px;line-height:1.2}
 #themes i{display:flex;height:52px;margin-bottom:8px;align-items:flex-end;gap:4px;padding:8px 12px}#themes u{flex:1;border-radius:2px 2px 0 0}#themes [aria-pressed=true]{outline:3px solid var(--cool);outline-offset:-1px}
 #prev2{height:130px;border-radius:14px;background:var(--deep) center/cover;margin:10px 0}
 </style>
+<h2 style="font-size:18px">Bahasa</h2>
+<div id="langs"><button data-l="en">English</button><button data-l="ms">Bahasa Malaysia</button></div>
+<h2 style="font-size:18px;margin:18px 0 10px">Tema</h2>
 <div id="themes"></div>
 <h2 style="margin-top:22px">Gambar latar</h2>
 <div id="prev2" hidden></div>
@@ -175,13 +179,140 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 
 <script>
 {
+// bahasa: Inggeris ialah asal, Bahasa Malaysia pilihan
+const EN={"Tema dan gambar latar":"Theme and language",
+"Muzik":"Music",
+"App":"Apps",
+"Simpan":"Save",
+"Jenis speaker":"Speaker type",
+"Speaker: kesan sendiri":"Speaker: auto-detect",
+"Speaker telefon / tablet":"Phone / tablet speaker",
+"Bluetooth, speaker besar atau fon":"Bluetooth, large speaker or headphones",
+"Uji D'nBass":"Test D'nBass",
+"Mod Power":"Power Mode",
+"Bunyi lebih padat dan kuat. Matikan untuk bunyi asli yang lebih lembut.":"Fuller, louder sound. Turn off for a softer, more natural sound.",
+"Lengkung equalizer":"Equalizer curve",
+"Hidupkan bar rhythm":"Turn on rhythm bars",
+"Android akan minta kebenaran mikrofon. App ini hanya membaca bunyi yang dimainkan telefon, tidak merakam, dan tiada akses internet.":"Android will ask for microphone permission. This app only reads the sound your phone is playing. It does not record and has no internet access.",
+"EQ ikut lagu":"EQ that follows the song",
+"Cadang":"Suggest",
+"Guna cadangan ini":"Use this suggestion",
+"Kedudukan lagu":"Song position",
+"Rawak":"Shuffle",
+"Lagu sebelum":"Previous song",
+"Lagu seterusnya":"Next song",
+"Tonton video":"Watch video",
+"Buka MP3 / MP4":"Open MP3 / MP4",
+"Pilih satu atau banyak fail dari telefon. Lagu terus berjalan bila skrin ditutup, dan boleh dikawal dari notifikasi.":"Choose one or more files from your phone. Music keeps playing with the screen off, and you can control it from the notification.",
+"Buka app dengan EQ":"Open an app with EQ",
+"App yang guna equalizer":"Apps using the equalizer",
+"Tunjukkan nama app":"Show app names",
+"Hidupkan akses notifikasi untuk Equalizer Udin. Ia digunakan hanya untuk mengenal pasti app muzik dan tajuk lagu. Jika suis itu dikunci: Tetapan > App > Equalizer Udin > menu tiga titik > Benarkan tetapan terhad.":"Turn on notification access for Equalizer Udin. It is used only to identify music apps and song titles. If the switch is locked: Settings > Apps > Equalizer Udin > three-dot menu > Allow restricted settings.",
+"Permainan dan sesetengah app tidak melaporkan dirinya, jadi mungkin tidak tersenarai walaupun EQ berfungsi.":"Games and some apps do not report themselves, so they may not be listed even when the EQ is working.",
+"Asingkan bunyi":"Separate the sound",
+"Mod Jelas: kurangkan pemampatan supaya setiap bunyi lebih terpisah":"Clear Mode: less compression, so each sound stands apart",
+"\"Dengar\" menonjolkan kawasan bunyi itu sahaja. Alat muzik yang berkongsi nada yang sama masih akan kedengaran.":"\"Listen\" highlights only that part of the sound. Instruments that share the same notes will still be heard.",
+"Undur":"Undo",
+"Set semula":"Reset",
+"Mengubah bunyi semua app yang memakai output bunyi telefon, seperti Spotify dan YouTube. Sesetengah telefon menyekat fungsi ini.":"Changes the sound of every app that uses the phone's audio output, such as Spotify and YouTube. Some phones block this.",
+"Mod serasi: cuba ini jika bunyi langsung tidak berubah":"Compatibility mode: try this if the sound does not change at all",
+"Uji bunyi":"Test sound",
+"Preset":"Presets",
+"Tutup":"Close",
+"Pilih app":"Choose apps",
+"Siap":"Done",
+"Cari app":"Search apps",
+"Gambar latar":"Background image",
+"Pilih gambar":"Choose image",
+"Buang":"Remove",
+"Tutup gambar supaya tulisan jelas":"Dim the image so text stays clear",
+"Ambil warna tema dari gambar":"Take theme colours from the image",
+"Gambar disimpan dalam telefon ini sahaja.":"The image stays on this phone only.",
+"Simpan preset":"Save preset",
+"Nama preset":"Preset name",
+"Nama preset anda":"Your preset name",
+"Tema":"Theme",
+"Tema dan bahasa":"Theme and language",
+"Bahasa":"Language",
+"Drum":"Drums",
+"Gitar":"Guitar",
+"Vokal":"Vocals",
+"Lain-lain":"Others",
+" (diubah)":" (edited)",
+"EQ dimatikan":"EQ is off",
+"Aktif untuk semua app":"Active for all apps",
+"Aktif (mod asas telefon)":"Active (basic phone mode)",
+"Mod serasi: menunggu app muzik dimainkan":"Compatibility mode: waiting for a music app",
+"Aktif pada app muzik":"Active on the music app",
+"EQ diambil alih oleh app equalizer lain. Tutup app itu.":"Another equalizer app has taken over. Close that app.",
+"Telefon ini menyekat EQ. Cuba mod serasi.":"This phone blocks the EQ. Try compatibility mode.",
+"Dengar":"Listen",
+"Berhenti":"Stop",
+"Speaker: kesan sendiri (":"Speaker: auto-detect (",
+"telefon":"phone",
+"luar":"external",
+"Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.":"Above 100%, sound can distort and damage your hearing or speaker. Raise it slowly.",
+"Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.":"Can go up to 300% for songs that are too quiet.",
+"Padam":"Delete",
+"Padam ":"Delete ",
+"Nama ini milik preset asal. Cuba nama lain.":"A built-in preset already has this name. Try another.",
+"Preset “":"Preset “",
+"” disimpan pada peranti ini.":"” saved on this device.",
+"Henti":"Stop",
+"Menonjolkan: ":"Highlighting: ",
+"EQ aktif pada ":"EQ active on ",
+"Bersedia":"Ready",
+"Bunyi dikesan, tetapi EQ dimatikan":"Sound detected, but EQ is off",
+"Bunyi sedang melalui equalizer":"Sound is going through the equalizer",
+"Bunyi dikesan, tetapi EQ belum aktif":"Sound detected, but EQ is not active yet",
+"Ada bunyi, tetapi telefon tidak memberi data bar":"Sound is playing, but the phone gives no data for the bars",
+"Tiada bunyi dimainkan":"No sound playing",
+"Sedang main":"Playing",
+"Dijeda":"Paused",
+"Guna EQ":"Using EQ",
+"Tanpa EQ":"No EQ",
+"Jeda ":"Pause ",
+"Main ":"Play ",
+"Jeda":"Pause",
+"Main":"Play",
+"Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.":"An app is playing sound, but its name is not known yet.",
+"Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.":"No music app is playing. Play a song in Spotify or another app, then come back here.",
+"Tukar gambar":"Change image",
+"Dari gambar":"From image",
+"Gambar itu tidak dapat dibuka. Cuba gambar JPG atau PNG lain.":"That image could not be opened. Try another JPG or PNG.",
+"vokal":"vocals",
+"kekal":"unchanged",
+"EQ kekal ikut preset yang anda pilih.":"The EQ stays on the preset you chose.",
+"Hidupkan EQ dahulu.":"Turn on the EQ first.",
+"Perlu kebenaran mikrofon. Tekan Hidupkan bar rhythm.":"Needs microphone permission. Tap Turn on rhythm bars.",
+"sedang mendengar lagu…":"listening to the song…",
+"cadangan ":"suggested ",
+"dilaras ":"adjusted ",
+"Telefon tidak memberi data bunyi untuk lagu ini.":"The phone gives no sound data for this song.",
+"Mainkan lagu untuk mula. Bass dalam preset anda tidak akan dikurangkan.":"Play a song to start. The bass in your preset will never be reduced.",
+"Ulang: mati":"Repeat: off",
+"Ulang semua":"Repeat all",
+"Ulang satu lagu":"Repeat one",
+"Buang ":"Remove ",
+"Tiada app dengan nama itu.":"No app with that name.",
+"Ceramah":"Speech",
+"Amp Klasik":"Classic Amp",
+"Lautan":"Ocean",
+"Hutan":"Forest",
+"Merah":"Red",
+"Cerah":"Light"};
+let lang='en';try{lang=JSON.parse(localStorage.getItem('eq2'))?.lang==='ms'?'ms':'en'}catch{}
+const tr=t=>lang==='en'&&Object.hasOwn(EN,t)?EN[t]:t,nm=n=>Object.hasOwn(PRE,n)?tr(n):n;
+document.documentElement.lang=lang;
+{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.trim();if(t&&!/^(STYLE|SCRIPT)$/.test(n.parentNode.tagName)&&tr(t)!==t)n.data=n.data.replace(t,()=>tr(t))}
+for(const e of document.querySelectorAll('[aria-label],[placeholder]'))for(const a of['aria-label','placeholder'])if(e.hasAttribute(a))e.setAttribute(a,tr(e.getAttribute(a)))}
 const $=i=>document.getElementById(i),au=$('au'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const F=[31,62,125,250,500,1000,2000,4000,8000,16000],MAX=15,Q=1.41;
 // reverb: label, seconds, wet mix, pre-delay seconds
 const SP={none:['Tiada',0,0,0],plate:['Plate',1.4,.28,0],sroom:['Bilik kecil',.35,.22,.003],lroom:['Bilik besar',.8,.26,.01],mhall:['Dewan sederhana',1.8,.3,.02],lhall:['Dewan besar',3,.36,.03]};
 // name | 10 bands in dB | bass 0-10 | virtualizer 0-10 | space
 const PRE=Object.fromEntries(`British Clear|1 4 4 -2 -3 0 2 3 3 1|8|1|5
-Dum Dum|3 6 5 1 -3 -2 0 2 3 3|9||6
+D'nBass|3 6 5 1 -3 -2 0 2 3 3|9||6
 Power Max|3 6 6 3 0 1 3 5 5 4|5|4|2
 Power Bass|8 9 7 3 0 0 1 2 3 2|8|2
 British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
@@ -227,6 +358,7 @@ const THEMES={'Plum':'#241038 #38204f #170826 #fff4ee #cdb9d8 #5d4276 #ff7a59 #7
 let C={hot:'#ff7a59',cool:'#7fe0d4'},bgData='';
 let S={sharp:0,...structuredClone(PRE['British Rock']),name:'British Rock',mod:false,vol:100,power:true,on:true,tab:'m',mine:{}};
 try{const o=JSON.parse(localStorage.getItem('eq2'));if(o&&o.g?.length===10&&SP[o.space])S={...S,...o}}catch{}
+if(S.name==='Dum Dum')S.name="D'nBass";
 const keep=()=>{try{localStorage.setItem('eq2',JSON.stringify(S))}catch{}};
 const KEYS=['g','bass','virt','sharp','mix','clear','space','name','mod'],snap=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,S[k]])));
 let hist=[];const mark=()=>{const s=snap();if(hist.at(-1)!==s)hist.push(s);if(hist.length>50)hist.shift()};
@@ -234,7 +366,7 @@ let hist=[];const mark=()=>{const s=snap();if(hist.at(-1)!==s)hist.push(s);if(hi
 let ctx;
 function mag(b,a,w){const p=c=>{const r=c[0]+c[1]*Math.cos(w)+c[2]*Math.cos(2*w),i=c[1]*Math.sin(w)+c[2]*Math.sin(2*w);return r*r+i*i};return 10*Math.log10(p(b)/p(a))}
 let auto='phone';const small=()=>(S.out||'auto')==='phone'||(S.out||'auto')==='auto'&&auto==='phone';
-const ZONE=[[[40,120],[4500,6500]],[[180,900],[2200,3200]],[[300,3000]],[[7000,20000]]],PART=['Drum','Gitar','Vokal','Lain-lain'];let solo=-1;
+const ZONE=[[[40,120],[4500,6500]],[[180,900],[2200,3200]],[[300,3000]],[[7000,20000]]],PART=[tr('Drum'),tr('Gitar'),tr('Vokal'),tr('Lain-lain')];let solo=-1;
 function resp(f){
   const sr=ctx?.sampleRate||48000,w=2*Math.PI*f/sr;let d=0;
   F.forEach((f0,i)=>{const g=S.g[i];if(!g)return;const A=10**(g/40),w0=2*Math.PI*f0/sr,al=Math.sin(w0)/(2*Q),c=-2*Math.cos(w0);d+=mag([1+al*A,c,1-al*A],[1+al/A,c,1-al/A],w)});
@@ -256,10 +388,10 @@ function resp(f){
 const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
 function apply(){
   curve=Array.from({length:N},(_,i)=>resp(fx(i)));
-  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),auto:solo<0?S.auto??1:0,clear:!!S.clear,bass:solo<0?S.bass:0,g:F.map(f=>+resp(f).toFixed(2))}));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:nm(S.name)+(S.mod?tr(' (diubah)'):''),auto:solo<0?S.auto??1:0,clear:!!S.clear,bass:solo<0?S.bass:0,g:F.map(f=>+resp(f).toFixed(2))}));
   clearTimeout(st);st=setTimeout(status,500);
 }
-let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',taken:'EQ diambil alih oleh app equalizer lain. Tutup app itu.',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
+let st;const MSG={off:tr('EQ dimatikan'),global:tr('Aktif untuk semua app'),basic:tr('Aktif (mod asas telefon)'),session:tr('Mod serasi: menunggu app muzik dimainkan'),sessionOn:tr('Aktif pada app muzik'),taken:tr('EQ diambil alih oleh app equalizer lain. Tutup app itu.'),fail:tr('Telefon ini menyekat EQ. Cuba mod serasi.')};
 function status(){sig='';poll()}
 // knobs
 const pt=(r,t)=>{const a=(135+270*t)*Math.PI/180;return[(100+r*Math.cos(a)).toFixed(1),(100+r*Math.sin(a)).toFixed(1)]};
@@ -276,26 +408,26 @@ function knob(id,label,max,get,put,fmt,big){
 }
 const paint=[knob('kb','Bass Boost',20,()=>S.bass*2,v=>{S.bass=v/2;S.mod=true},v=>v*5+'%'),knob('ks','Sharp',20,()=>S.sharp*2,v=>{S.sharp=v/2;S.mod=true},v=>v*5+'%'),knob('kv','Virtualizer',20,()=>S.virt*2,v=>{S.virt=v/2;S.mod=true},v=>v*5+'%'),knob('kl','Volume',300,()=>S.vol,v=>S.vol=v,v=>v+'%',1)];
 $('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${f} Hz" aria-valuemin="-15" aria-valuemax="15"><i></i></div><span>${f<1000?f:f/1000+'k'}</span></div>`).join('');
-$('mix').innerHTML=PART.map((n,i)=>`<div class="part"><label for="mx${i}">${n}</label><input id="mx${i}" type="range" min="-6" max="6" step="1"><output></output><button aria-label="Dengar ${n} sahaja">Dengar</button></div>`).join('');
+$('mix').innerHTML=PART.map((n,i)=>`<div class="part"><label for="mx${i}">${n}</label><input id="mx${i}" type="range" min="-6" max="6" step="1"><output></output><button aria-label="${tr('Dengar')}: ${n}">${tr('Dengar')}</button></div>`).join('');
 const parts=[...$('mix').children];
 parts.forEach((e,i)=>{const r=e.children[1];r.onpointerdown=()=>mark();r.oninput=()=>{const m=[...(S.mix||[0,0,0,0])];m[i]=+r.value;S.mix=m;S.mod=true;ui()};e.children[3].onclick=()=>{solo=solo===i?-1:i;ui()}});
 $('clear').onchange=e=>{mark();S.clear=e.target.checked;S.mod=true;ui()};
 const sl=[...document.querySelectorAll('.sl')],sg=v=>v>0?'+'+v:''+v;
 function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
-  parts.forEach((e,i)=>{const v=(S.mix||[0,0,0,0])[i];e.children[1].value=v;e.children[2].textContent=sg(v);e.children[3].setAttribute('aria-pressed',solo===i);e.children[3].textContent=solo===i?'Berhenti':'Dengar'});$('clear').checked=!!S.clear;
-  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('out').value=S.out||'auto';$('out').options[0].text='Speaker: kesan sendiri ('+(auto==='phone'?'telefon':'luar')+')';$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
+  parts.forEach((e,i)=>{const v=(S.mix||[0,0,0,0])[i];e.children[1].value=v;e.children[2].textContent=sg(v);e.children[3].setAttribute('aria-pressed',solo===i);e.children[3].textContent=solo===i?tr('Berhenti'):tr('Dengar')});$('clear').checked=!!S.clear;
+  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('out').value=S.out||'auto';$('out').options[0].text='Auto ('+(auto==='phone'?tr('telefon'):tr('luar'))+')';$('power2').checked=S.power;$('pname2').textContent=nm(S.name)+(S.mod?tr(' (diubah)'):'');
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent='EQ';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
   const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pauto').hidden=ap||S.tab==='v';for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.a===(S.auto??1));$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
-  $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
+  $('loud').textContent=S.vol>100?tr('Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.'):tr('Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.');
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
 }
 const use=(n,p)=>{mark();solo=-1;Object.assign(S,{sharp:0,mix:[0,0,0,0],clear:n==='British Clear'},structuredClone(p),{name:n,mod:false});ui()};
 function grid(){
   const box=$('grid');box.textContent='';
-  for(const[n,p]of[...Object.entries(S.mine),...Object.entries(PRE)]){const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 36 26"><polyline points="${p.g.map((v,i)=>i*3.6+1.8+','+(13-v)).join(' ')}"/></svg>`;b.append(n);b.setAttribute('aria-pressed',n===S.name&&!S.mod);b.onclick=()=>{use(n,p);grid()};box.append(b)}
+  for(const[n,p]of[...Object.entries(S.mine),...Object.entries(PRE)]){const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 36 26"><polyline points="${p.g.map((v,i)=>i*3.6+1.8+','+(13-v)).join(' ')}"/></svg>`;b.append(nm(n));b.setAttribute('aria-pressed',n===S.name&&!S.mod);b.onclick=()=>{use(n,p);grid()};box.append(b)}
 }
-function mine(){const box=$('mine');box.textContent='';for(const n in S.mine){const r=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');r.className='row';r.style.marginBottom='8px';t.style.flex=1;t.textContent=n;b.textContent='Padam';b.setAttribute('aria-label','Padam '+n);b.onclick=()=>{delete S.mine[n];if(S.name===n)S.mod=true;mine();ui()};r.append(t,b);box.append(r)}}
+function mine(){const box=$('mine');box.textContent='';for(const n in S.mine){const r=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');r.className='row';r.style.marginBottom='8px';t.style.flex=1;t.textContent=n;b.textContent=tr('Padam');b.setAttribute('aria-label',tr('Padam ')+n);b.onclick=()=>{delete S.mine[n];if(S.name===n)S.mod=true;mine();ui()};r.append(t,b);box.append(r)}}
 sl.forEach((e,i)=>{
   const at=y=>{const r=e.getBoundingClientRect();S.g[i]=clamp(Math.round(MAX-(y-r.top-12)/(r.height-24)*2*MAX),-MAX,MAX);S.mod=true;ui()};
   e.onpointerdown=v=>{mark();e.setPointerCapture(v.pointerId);at(v.clientY)};e.onpointermove=v=>{if(e.hasPointerCapture(v.pointerId))at(v.clientY)};
@@ -315,8 +447,8 @@ $('saveb').onclick=()=>{mine();$('ds').showModal();$('pname').focus()};
 for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-x]').onclick=()=>d.close();d.onclick=e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()}}
 let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)};
 $('save').onsubmit=e=>{e.preventDefault();const f=$('pname'),n=f.value.trim();if(!n)return;
-  if(Object.hasOwn(PRE,n)){f.setCustomValidity('Nama ini milik preset asal. Cuba nama lain.');f.reportValidity();return}
-  S.mine={...S.mine,[n]:structuredClone({g:S.g,bass:S.bass,virt:S.virt,sharp:S.sharp,mix:S.mix||[0,0,0,0],clear:!!S.clear,space:S.space})};S.name=n;S.mod=false;f.value='';$('ds').close();ui();say('Preset “'+n+'” disimpan pada peranti ini.')};
+  if(Object.hasOwn(PRE,n)){f.setCustomValidity(tr('Nama ini milik preset asal. Cuba nama lain.'));f.reportValidity();return}
+  S.mine={...S.mine,[n]:structuredClone({g:S.g,bass:S.bass,virt:S.virt,sharp:S.sharp,mix:S.mix||[0,0,0,0],clear:!!S.clear,space:S.space})};S.name=n;S.mod=false;f.value='';$('ds').close();ui();say(tr('Preset “')+n+tr('” disimpan pada peranti ini.'))};
 $('pname').oninput=e=>e.target.setCustomValidity('');
 
 // built-in demo tune, synthesised as a WAV
@@ -337,7 +469,7 @@ function demo(kick){
   return URL.createObjectURL(new Blob([w],{type:'audio/wav'}));
 }
 $('play').onclick=()=>{if(P.list.length&&au.paused){mus(P.open?'toggle':'play',P.i);return}if(!au.paused){au.pause();return}au.dataset.k='';au.src=demoU??=demo();au.play()};
-au.onplay=()=>{$('kick').textContent=au.dataset.k?'Henti':'Uji dum dum';$('play').textContent='Henti'};au.onpause=()=>{$('kick').textContent='Uji dum dum';$('play').textContent='Uji bunyi'};
+au.onplay=()=>{$('kick').textContent=au.dataset.k?tr('Henti'):tr("Uji D'nBass");$('play').textContent=tr('Henti')};au.onpause=()=>{$('kick').textContent=tr("Uji D'nBass");$('play').textContent=tr('Uji bunyi')};
 const cv=$('view'),g=cv.getContext('2d'),NB=32;let bars=new Float32Array(NB),live=false;
 function draw(){
   const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
@@ -363,18 +495,18 @@ function poll(){
   const sp=Native.speaker?.();if(sp&&sp!==auto){auto=sp;ui()}
   const o=JSON.parse(Native.info()),st=Native.status(),act=o.apps.filter(a=>a.playing),eqd=act.filter(a=>a.eq);
   $('disc').classList.toggle('spin',o.sound);
-  $('title').textContent=S.on&&solo>=0?'Menonjolkan: '+PART[solo]:S.on&&eqd.length?'EQ aktif pada '+eqd.map(a=>a.name).join(', '):MSG[st]||'Bersedia';
+  $('title').textContent=S.on&&solo>=0?tr('Menonjolkan: ')+PART[solo]:S.on&&eqd.length?tr('EQ aktif pada ')+eqd.map(a=>a.name).join(', '):MSG[st]||tr('Bersedia');
   $('micb').hidden=o.mic;$('accb').hidden=o.access||o.can===false;
-  $('beat').hidden=!o.mic;$('beat').textContent=live?(!S.on?'Bunyi dikesan, tetapi EQ dimatikan':['global','basic','sessionOn'].includes(st)?'Bunyi sedang melalui equalizer':'Bunyi dikesan, tetapi EQ belum aktif'):o.sound?'Ada bunyi, tetapi telefon tidak memberi data bar':'Tiada bunyi dimainkan';
+  $('beat').hidden=!o.mic;$('beat').textContent=live?(!S.on?tr('Bunyi dikesan, tetapi EQ dimatikan'):['global','basic','sessionOn'].includes(st)?tr('Bunyi sedang melalui equalizer'):tr('Bunyi dikesan, tetapi EQ belum aktif')):o.sound?tr('Ada bunyi, tetapi telefon tidak memberi data bar'):tr('Tiada bunyi dimainkan');
   const k=JSON.stringify([o,S.on]);if(k===sig)return;sig=k;
   const u=$('apps');u.textContent='';
   for(const a of o.apps){
     const li=document.createElement('li'),im=document.createElement('img'),d=document.createElement('div'),n=document.createElement('b'),t=document.createElement('span'),c=document.createElement('em');
-    icons[a.pkg]??=Native.icon(a.pkg);if(icons[a.pkg])im.src=icons[a.pkg];im.alt='';n.textContent=a.name;t.textContent=a.title||(a.playing?'Sedang main':'Dijeda');
-    const on=S.on&&a.eq&&a.playing;c.textContent=on?'Guna EQ':a.playing?'Tanpa EQ':'Dijeda';c.className=on?'on':'';d.append(n,t);li.append(im,d,c);
-    if(o.access&&Native.toggle){const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(a.playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')+'"/></svg>';b.setAttribute('aria-label',(a.playing?'Jeda ':'Main ')+a.name);b.onclick=()=>{Native.toggle(a.pkg);setTimeout(poll,400)};li.append(b)}
+    icons[a.pkg]??=Native.icon(a.pkg);if(icons[a.pkg])im.src=icons[a.pkg];im.alt='';n.textContent=a.name;t.textContent=a.title||(a.playing?tr('Sedang main'):tr('Dijeda'));
+    const on=S.on&&a.eq&&a.playing;c.textContent=on?tr('Guna EQ'):a.playing?tr('Tanpa EQ'):tr('Dijeda');c.className=on?'on':'';d.append(n,t);li.append(im,d,c);
+    if(o.access&&Native.toggle){const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(a.playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')+'"/></svg>';b.setAttribute('aria-label',(a.playing?tr('Jeda '):tr('Main '))+a.name);b.onclick=()=>{Native.toggle(a.pkg);setTimeout(poll,400)};li.append(b)}
     u.append(li)}
-  if(!o.apps.length){const li=document.createElement('li');li.textContent=o.sound?'Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.':'Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.';u.append(li)}
+  if(!o.apps.length){const li=document.createElement('li');li.textContent=o.sound?tr('Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.'):tr('Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.');u.append(li)}
 }
 setInterval(poll,1000);
 function theme(){
@@ -382,10 +514,10 @@ function theme(){
   VARS.forEach((n,i)=>r.setProperty('--'+n,v[i]));C={hot:v[6],cool:v[7]};
   const light=S.theme==='Cerah';r.setProperty('color-scheme',light?'light':'dark');
   $('bgi').style.backgroundImage=$('prev2').style.backgroundImage=bgData?'url('+bgData+')':'none';r.setProperty('--dim',bgData?(S.dim??68)/100:1);
-  $('prev2').hidden=$('bgdel').hidden=$('bgopt').hidden=!bgData;$('bgpick').textContent=bgData?'Tukar gambar':'Pilih gambar';$('dim').value=S.dim??68;
+  $('prev2').hidden=$('bgdel').hidden=$('bgopt').hidden=!bgData;$('bgpick').textContent=bgData?tr('Tukar gambar'):tr('Pilih gambar');$('dim').value=S.dim??68;
   window.Native?.color?.(v[0],light);
   const u=$('themes');u.textContent='';
-  for(const[n,t]of[...Object.entries(THEMES),...(S.imgTheme?[['Gambar',S.imgTheme]]:[])]){const c=t.split(' '),b=document.createElement('button');b.innerHTML='<i style="background:'+c[0]+'">'+[60,95,45,75].map((h,k)=>'<u style="height:'+h+'%;background:'+c[k%2?7:6]+'"></u>').join('')+'</i>';b.append(n==='Gambar'?'Dari gambar':n);b.setAttribute('aria-pressed',n===(S.theme||'Plum'));b.onclick=()=>{S.theme=n;keep();theme();draw()};u.append(b)}
+  for(const[n,t]of[...Object.entries(THEMES),...(S.imgTheme?[['Gambar',S.imgTheme]]:[])]){const c=t.split(' '),b=document.createElement('button');b.innerHTML='<i style="background:'+c[0]+'">'+[60,95,45,75].map((h,k)=>'<u style="height:'+h+'%;background:'+c[k%2?7:6]+'"></u>').join('')+'</i>';b.append(n==='Gambar'?tr('Dari gambar'):tr(n));b.setAttribute('aria-pressed',n===(S.theme||'Plum'));b.onclick=()=>{S.theme=n;keep();theme();draw()};u.append(b)}
 }
 // ambil warna paling menonjol dalam gambar dan bina tema yang tulisannya tetap jelas
 function fromImage(){
@@ -398,20 +530,22 @@ function fromImage(){
     S.imgTheme=[H(a,.45,.12),H(a,.38,.2),H(a,.5,.07),H(a,.4,.97),H(a,.25,.8),H(a,.3,.38),H(b,.9,.7),H((b+150)%360,.65,.78),H(b,.6,.09),H((b+150)%360,.6,.09)].join(' ');
     S.theme='Gambar';keep();theme();draw()};im.src=bgData}
 window.bgChanged=()=>{bgData=window.Native?.bg?.()||'';$('bgerr').hidden=true;theme();if(bgData)fromImage()};
-window.bgError=()=>{$('bgerr').textContent='Gambar itu tidak dapat dibuka. Cuba gambar JPG atau PNG lain.';$('bgerr').hidden=false};
+window.bgError=()=>{$('bgerr').textContent=tr('Gambar itu tidak dapat dibuka. Cuba gambar JPG atau PNG lain.');$('bgerr').hidden=false};
+for(const b of $('langs').children){b.setAttribute('aria-pressed',b.dataset.l===lang);b.onclick=()=>{if(b.dataset.l===lang)return;S.lang=b.dataset.l;keep();window.Native?.lang?.(S.lang);location.reload()}}
+window.Native?.lang?.(lang);
 $('themeb').onclick=()=>$('dt').showModal();$('bgpick').onclick=()=>window.Native?.pickBg?.();$('bgtheme').onclick=fromImage;
 $('bgdel').onclick=()=>{window.Native?.delBg?.();bgData='';if(S.theme==='Gambar')S.theme='Plum';S.imgTheme='';keep();theme();draw()};
 $('dim').oninput=()=>{S.dim=+$('dim').value;document.documentElement.style.setProperty('--dim',S.dim/100);keep()};
 // EQ ikut lagu
 let A={fix:[],sug:[]};
 function fixAt(i){if(!A.fix?.length)return 0;const x=Math.max(0,Math.min(8.999,Math.log2(fx(i)/31.25))),k=Math.floor(x);return A.fix[k]+(A.fix[k+1]-A.fix[k])*(x-k)}
-const tell=f=>{const m=(a,b)=>{let s=0;for(let i=a;i<=b;i++)s+=f[i]/(b-a+1);return Math.round(s)};return[['bass',m(1,2)],['vokal',m(5,6)],['treble',m(7,8)]].map(([n,v])=>n+' '+(v?sg(v)+' dB':'kekal')).join(', ')};
+const tell=f=>{const m=(a,b)=>{let s=0;for(let i=a;i<=b;i++)s+=f[i]/(b-a+1);return Math.round(s)};return[['bass',m(1,2)],[tr('vokal'),m(5,6)],['treble',m(7,8)]].map(([n,v])=>n+' '+(v?sg(v)+' dB':tr('kekal'))).join(', ')};
 function autoUI(){
   if(document.hidden)return;const o=window.Native?.auto?.();if(o)A=JSON.parse(o);
   const mode=S.auto??1,t=A.title?'“'+A.title+'”: ':'',st=A.state;
   $('ause').hidden=!S.on||!mode||st!=='suggest';
-  $('atext').textContent=!mode?'EQ kekal ikut preset yang anda pilih.':!S.on?'Hidupkan EQ dahulu.':window.Native?.info&&!JSON.parse(Native.info()).mic?'Perlu kebenaran mikrofon. Tekan Hidupkan bar rhythm.':
-    st==='listen'?t+'sedang mendengar lagu…':st==='suggest'?t+'cadangan '+tell(A.sug):st==='applied'?t+'dilaras '+tell(A.fix):st==='nodata'?'Telefon tidak memberi data bunyi untuk lagu ini.':'Mainkan lagu untuk mula. Bass dalam preset anda tidak akan dikurangkan.';
+  $('atext').textContent=!mode?tr('EQ kekal ikut preset yang anda pilih.'):!S.on?tr('Hidupkan EQ dahulu.'):window.Native?.info&&!JSON.parse(Native.info()).mic?tr('Perlu kebenaran mikrofon. Tekan Hidupkan bar rhythm.'):
+    st==='listen'?t+tr('sedang mendengar lagu…'):st==='suggest'?t+tr('cadangan ')+tell(A.sug):st==='applied'?t+tr('dilaras ')+tell(A.fix):st==='nodata'?tr('Telefon tidak memberi data bunyi untuk lagu ini.'):tr('Mainkan lagu untuk mula. Bass dalam preset anda tidak akan dikurangkan.');
 }
 setInterval(autoUI,700);
 for(const b of $('seg').children)b.onclick=()=>{S.auto=+b.dataset.a;ui();setTimeout(autoUI,150)};
@@ -424,13 +558,13 @@ function deck(){
   if(!window.Native?.player)return;
   P=JSON.parse(Native.player());const c=P.list[P.i];
   $('deck').hidden=!c;$('plhelp').hidden=!!c;$('perr').hidden=!P.err;$('perr').textContent=P.err||'';
-  if(au.paused)$('play').textContent=c?(P.playing?'Jeda':'Main'):'Uji bunyi';
+  if(au.paused)$('play').textContent=c?(P.playing?tr('Jeda'):tr('Main')):tr('Uji bunyi');
   if(c){$('now').textContent=c.n;$('watch').hidden=!c.v||!P.open;$('cur').textContent=mmss(hold?$('seek').value/1000*P.dur:P.pos);$('dur').textContent=mmss(P.dur);if(!hold)$('seek').value=P.dur?P.pos/P.dur*1000:0;
-    $('pp').querySelector('path').setAttribute('d',P.playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z');$('pp').setAttribute('aria-label',P.playing?'Jeda':'Main');
-    $('shuf').setAttribute('aria-pressed',P.shuffle);$('rep').setAttribute('aria-pressed',P.repeat>0);$('rep').setAttribute('aria-label',['Ulang: mati','Ulang semua','Ulang satu lagu'][P.repeat]);$('rep').querySelector('small').textContent=P.repeat===2?'1':''}
+    $('pp').querySelector('path').setAttribute('d',P.playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z');$('pp').setAttribute('aria-label',P.playing?tr('Jeda'):tr('Main'));
+    $('shuf').setAttribute('aria-pressed',P.shuffle);$('rep').setAttribute('aria-pressed',P.repeat>0);$('rep').setAttribute('aria-label',[tr('Ulang: mati'),tr('Ulang semua'),tr('Ulang satu lagu')][P.repeat]);$('rep').querySelector('small').textContent=P.repeat===2?'1':''}
   const k=JSON.stringify([P.list,P.i]);if(k===psig)return;psig=k;
   const u=$('list');u.textContent='';
-  P.list.forEach((a,i)=>{const li=document.createElement('li'),b=document.createElement('button'),x=document.createElement('button');b.className='t'+(i===P.i?' cur':'');if(a.v){const e=document.createElement('em');e.textContent='Video';b.append(e)}b.append(a.n);b.onclick=()=>mus('play',i);x.className='x';x.textContent='Buang';x.setAttribute('aria-label','Buang '+a.n);x.onclick=()=>mus('remove',i);li.append(b,x);u.append(li)});
+  P.list.forEach((a,i)=>{const li=document.createElement('li'),b=document.createElement('button'),x=document.createElement('button');b.className='t'+(i===P.i?' cur':'');if(a.v){const e=document.createElement('em');e.textContent='Video';b.append(e)}b.append(a.n);b.onclick=()=>mus('play',i);x.className='x';x.textContent=tr('Buang');x.setAttribute('aria-label',tr('Buang ')+a.n);x.onclick=()=>mus('remove',i);li.append(b,x);u.append(li)});
 }
 $('pickf').onclick=()=>mus('pick');$('pp').onclick=()=>mus(P.open?'toggle':'play',P.i);$('prev').onclick=()=>mus('prev');$('next').onclick=()=>mus('next');$('watch').onclick=()=>mus('watch');$('shuf').onclick=()=>mus('shuffle');$('rep').onclick=()=>mus('repeat');
 $('seek').oninput=()=>{hold=true;$('cur').textContent=mmss($('seek').value/1000*P.dur)};$('seek').onchange=()=>{hold=false;mus('seek',Math.round($('seek').value/1000*P.dur))};
@@ -443,17 +577,17 @@ function openers(){
   const pins=S.pins||all.filter(a=>a.media).slice(0,7).map(a=>a.pkg),u=$('open');u.textContent='';
   const tile=(name,pic,go)=>{const b=document.createElement('button'),t=document.createElement('span');t.textContent=name;b.append(pic,t);b.onclick=go;u.append(b)};
   for(const p of pins){const a=all.find(x=>x.pkg===p);if(!a)continue;const im=document.createElement('img');im.alt='';icons[p]??=Native.icon(p);if(icons[p])im.src=icons[p];tile(a.name,im,()=>{S.on=true;ui();Native.open(p)})}
-  const i=document.createElement('i');i.textContent='+';tile('Pilih app',i,()=>{S.pins=pins;$('find').value='';pickList();$('dq').showModal()});
+  const i=document.createElement('i');i.textContent='+';tile(tr('Pilih app'),i,()=>{S.pins=pins;$('find').value='';pickList();$('dq').showModal()});
 }
 function pickList(){
   const q=$('find').value.trim().toLowerCase(),u=$('all');u.textContent='';
   for(const a of all.filter(a=>a.name.toLowerCase().includes(q))){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=S.pins.includes(a.pkg);
     c.onchange=()=>{S.pins=c.checked?[...S.pins,a.pkg]:S.pins.filter(p=>p!==a.pkg);keep()};l.append(c,a.name);u.append(l)}
-  if(!u.firstChild)u.textContent='Tiada app dengan nama itu.';
+  if(!u.firstChild)u.textContent=tr('Tiada app dengan nama itu.');
 }
 $('find').oninput=pickList;$('dq').addEventListener('close',openers);
 const ro=new ResizeObserver(draw);ro.observe(cv);
-auto=window.Native?.speaker?.()||auto;if(!S.dum||S.dum<2&&S.name==='Dum Dum'){mark();Object.assign(S,structuredClone(PRE['Dum Dum']),{name:'Dum Dum',mod:false,power:true})}
+auto=window.Native?.speaker?.()||auto;if(!S.dum||S.dum<2&&S.name==="D'nBass"){mark();Object.assign(S,structuredClone(PRE["D'nBass"]),{name:"D'nBass",mod:false,power:true})}
 S.dum=2;bgData=window.Native?.bg?.()||'';theme();ui();deck();autoUI();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
 }
 </script>

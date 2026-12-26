@@ -41,7 +41,7 @@ public class EqService extends Service {
         super.onCreate();
         auto = new AutoEq(this);
         getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel("eq", "Equalizer aktif", NotificationManager.IMPORTANCE_LOW));
+                new NotificationChannel("eq", Cfg.t(this, "Equalizer active", "Equalizer aktif"), NotificationManager.IMPORTANCE_LOW));
         IntentFilter f = new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
         f.addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(player, f, Context.RECEIVER_EXPORTED);
@@ -98,10 +98,10 @@ public class EqService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent off = PendingIntent.getService(this, 1, new Intent(this, EqService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
         boolean sug = AutoEq.sug != null;
-        Notification.Builder b = new Notification.Builder(this, "eq").setSmallIcon(R.drawable.ic_eq).setContentTitle("Equalizer aktif")
-                .setContentText(sug ? "Ada cadangan EQ" + (AutoEq.title.isEmpty() ? "" : ": " + AutoEq.title) : c.name).setContentIntent(open).setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Matikan", off).build());
-        if (sug) b.addAction(new Notification.Action.Builder(null, "Guna cadangan", PendingIntent.getService(this, 2, new Intent(this, EqService.class).setAction(USE), PendingIntent.FLAG_IMMUTABLE)).build());
+        Notification.Builder b = new Notification.Builder(this, "eq").setSmallIcon(R.drawable.ic_eq).setContentTitle(Cfg.t(this, "Equalizer active", "Equalizer aktif"))
+                .setContentText(sug ? Cfg.t(this, "EQ suggestion ready", "Ada cadangan EQ") + (AutoEq.title.isEmpty() ? "" : ": " + AutoEq.title) : c.name).setContentIntent(open).setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, Cfg.t(this, "Turn off", "Matikan"), off).build());
+        if (sug) b.addAction(new Notification.Action.Builder(null, Cfg.t(this, "Use suggestion", "Guna cadangan"), PendingIntent.getService(this, 2, new Intent(this, EqService.class).setAction(USE), PendingIntent.FLAG_IMMUTABLE)).build());
         return b.build();
     }
 
