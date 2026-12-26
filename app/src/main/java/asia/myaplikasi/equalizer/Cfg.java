@@ -6,7 +6,7 @@ import org.json.*;
 /** Tetapan bunyi yang dihantar oleh skrin app dan disimpan untuk servis. */
 class Cfg {
     static final float[] FREQ = {31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000};
-    boolean on, compat, power;
+    boolean on, compat, power, clear;
     int auto;
     float vol = 100, virt, bass;
     String name = "";
@@ -26,6 +26,7 @@ class Cfg {
             r.on = o.optBoolean("on");
             r.compat = o.optBoolean("compat");
             r.power = o.optBoolean("power");
+            r.clear = o.optBoolean("clear");
             r.auto = o.optInt("auto");
             r.vol = clamp((float) o.optDouble("vol", 100), 0, 300);
             r.bass = clamp((float) o.optDouble("bass", 0), 0, 10);

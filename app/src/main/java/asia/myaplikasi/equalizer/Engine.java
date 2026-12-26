@@ -49,7 +49,7 @@ class Engine {
                     b.setGain(c.fine[i]);
                 }
                 dp.setPreEqAllChannelsTo(e);
-                dp.setMbcAllChannelsTo(punch(c.power));
+                dp.setMbcAllChannelsTo(punch(c.power, c.clear));
                 dp.setInputGainAllChannelsTo(c.inputGain());
                 dp.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, true, 0, 1, 60, 10, -2, 0));
                 good = dp.setEnabled(true) == AudioEffect.SUCCESS;
@@ -79,11 +79,11 @@ class Engine {
     }
 
     /** Pemampat 4 jalur. Jalur bass sengaja lambat dan ringan supaya pukulan "dum" tidak jadi rata. */
-    private static DynamicsProcessing.Mbc punch(boolean on) {
+    private static DynamicsProcessing.Mbc punch(boolean on, boolean clear) {
         float[][] b = {{150, 45, 90, 1.3f, -14, 3}, {500, 15, 100, 2, -20, 2}, {4000, 20, 70, 1.6f, -20, 3}, {20000, 15, 50, 1.4f, -22, 5}};
         DynamicsProcessing.Mbc m = new DynamicsProcessing.Mbc(true, on, b.length);
         for (int i = 0; i < b.length; i++)
-            m.setBand(i, new DynamicsProcessing.MbcBand(on, b[i][0], b[i][1], b[i][2], b[i][3], b[i][4], 6, -90, 1, 0, b[i][5]));
+            m.setBand(i, new DynamicsProcessing.MbcBand(on, b[i][0], b[i][1], b[i][2], clear ? 1 + (b[i][3] - 1) * 0.4f : b[i][3], b[i][4], 6, -90, 1, 0, clear ? b[i][5] * 0.6f : b[i][5]));
         return m;
     }
 

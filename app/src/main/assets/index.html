@@ -110,6 +110,15 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 .sl i{position:absolute;top:calc(12px + (100% - 24px)*var(--v));left:50%;width:28px;height:22px;margin:-11px 0 0 -14px;border-radius:7px;background:var(--ink);box-shadow:0 3px 0 #0006}
 .sl i::after{content:"";position:absolute;left:7px;right:7px;top:10px;height:2px;background:var(--hot)}
 </style>
+<style>
+.part{display:grid;grid-template-columns:76px minmax(0,1fr) 34px 78px;gap:8px;align-items:center}.part input{padding:0;border:0;background:none;width:100%;accent-color:var(--hot)}
+.part output{text-align:right;font-variant-numeric:tabular-nums}.part button{padding:4px;font-size:14px}.part [aria-pressed=true]{background:var(--cool);border-color:var(--cool);color:#0d2b2a}
+</style>
+<h2 style="margin:18px 0 8px">Asingkan bunyi</h2>
+<div id="mix"></div>
+<label class="row" style="min-height:44px"><input type="checkbox" id="clear" style="min-height:26px;width:26px;flex:none;accent-color:var(--hot)"><span>Mod Jelas: kurangkan pemampatan supaya setiap bunyi lebih terpisah</span></label>
+<p class="note">"Dengar" menonjolkan kawasan bunyi itu sahaja. Alat muzik yang berkongsi nada yang sama masih akan kedengaran.</p>
+<h2 style="margin-top:18px">10 band</h2>
 <div id="bands"></div>
 <div class="row" style="flex-wrap:wrap;margin-top:12px"><button id="undo">Undur</button><button id="flat">Set semula</button></div>
 </section>
@@ -154,7 +163,8 @@ const F=[31,62,125,250,500,1000,2000,4000,8000,16000],MAX=15,Q=1.41;
 // reverb: label, seconds, wet mix, pre-delay seconds
 const SP={none:['Tiada',0,0,0],plate:['Plate',1.4,.28,0],sroom:['Bilik kecil',.35,.22,.003],lroom:['Bilik besar',.8,.26,.01],mhall:['Dewan sederhana',1.8,.3,.02],lhall:['Dewan besar',3,.36,.03]};
 // name | 10 bands in dB | bass 0-10 | virtualizer 0-10 | space
-const PRE=Object.fromEntries(`Dum Dum|3 6 5 1 -3 -2 0 2 3 3|9||6
+const PRE=Object.fromEntries(`British Clear|1 4 4 -2 -3 0 2 3 3 1|8|1|5
+Dum Dum|3 6 5 1 -3 -2 0 2 3 3|9||6
 Power Max|3 6 6 3 0 1 3 5 5 4|5|4|2
 Power Bass|8 9 7 3 0 0 1 2 3 2|8|2
 British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
@@ -197,12 +207,13 @@ Live|-1 0 2 2 2 2 1 2 2 1|1|5|lroom`.split('\n').map(l=>{const[n,g,b,v,s]=l.spli
 let S={sharp:0,...structuredClone(PRE['British Rock']),name:'British Rock',mod:false,vol:100,power:true,on:true,tab:'m',mine:{}};
 try{const o=JSON.parse(localStorage.getItem('eq2'));if(o&&o.g?.length===10&&SP[o.space])S={...S,...o}}catch{}
 const keep=()=>{try{localStorage.setItem('eq2',JSON.stringify(S))}catch{}};
-const KEYS=['g','bass','virt','sharp','space','name','mod'],snap=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,S[k]])));
+const KEYS=['g','bass','virt','sharp','mix','clear','space','name','mod'],snap=()=>JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,S[k]])));
 let hist=[];const mark=()=>{const s=snap();if(hist.at(-1)!==s)hist.push(s);if(hist.length>50)hist.shift()};
 
 let ctx;
 function mag(b,a,w){const p=c=>{const r=c[0]+c[1]*Math.cos(w)+c[2]*Math.cos(2*w),i=c[1]*Math.sin(w)+c[2]*Math.sin(2*w);return r*r+i*i};return 10*Math.log10(p(b)/p(a))}
 let auto='phone';const small=()=>(S.out||'auto')==='phone'||(S.out||'auto')==='auto'&&auto==='phone';
+const ZONE=[[[40,120],[4500,6500]],[[180,900],[2200,3200]],[[300,3000]],[[7000,20000]]],PART=['Drum','Gitar','Vokal','Lain-lain'];let solo=-1;
 function resp(f){
   const sr=ctx?.sampleRate||48000,w=2*Math.PI*f/sr;let d=0;
   F.forEach((f0,i)=>{const g=S.g[i];if(!g)return;const A=10**(g/40),w0=2*Math.PI*f0/sr,al=Math.sin(w0)/(2*Q),c=-2*Math.cos(w0);d+=mag([1+al*A,c,1-al*A],[1+al/A,c,1-al/A],w)});
@@ -211,13 +222,20 @@ function resp(f){
   if(S.bass&&small()){pk(160,S.bass*1.4,.7);pk(320,S.bass*.3,1);pk(32,-S.bass*.7,.7)}
   else if(S.bass){const A=10**(S.bass*1.3/40),w0=2*Math.PI*100/sr,c=Math.cos(w0),k=Math.sqrt(2*A)*Math.sin(w0);
     d+=mag([A*(A+1-(A-1)*c+k),2*A*(A-1-(A+1)*c),A*(A+1-(A-1)*c-k)],[A+1+(A-1)*c+k,-2*(A-1+(A+1)*c),A+1+(A-1)*c-k],w);pk(70,S.bass*.4,1)}
+  // pengadun: setiap bunyi dikuatkan pada kawasan frekuensi utamanya
+  const m=S.mix||[0,0,0,0];
+  if(m[0]){pk(68,m[0],1);pk(5200,m[0]*.5,2)}
+  if(m[1]){pk(620,m[1]*.8,1);pk(2700,m[1]*.5,2)}
+  if(m[2])pk(1500,m[2],.9);
+  if(m[3])pk(9500,m[3],.7);
+  if(solo>=0){let far=9;for(const[a,b]of ZONE[solo])far=Math.min(far,f<a?Math.log2(a/f):f>b?Math.log2(f/b):0);return clamp(d,-6,8)-Math.min(26,far*26)}
   if(S.sharp){pk(3800,S.sharp*.7,.8);pk(10500,S.sharp*.9,.6)}
   return d;
 }
 const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
 function apply(){
   curve=Array.from({length:N},(_,i)=>resp(fx(i)));
-  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),auto:S.auto??1,bass:S.bass,g:F.map(f=>+resp(f).toFixed(2))}));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),auto:solo<0?S.auto??1:0,clear:!!S.clear,bass:solo<0?S.bass:0,g:F.map(f=>+resp(f).toFixed(2))}));
   clearTimeout(st);st=setTimeout(status,500);
 }
 let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',taken:'EQ diambil alih oleh app equalizer lain. Tutup app itu.',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
@@ -237,16 +255,21 @@ function knob(id,label,max,get,put,fmt,big){
 }
 const paint=[knob('kb','Bass Boost',20,()=>S.bass*2,v=>{S.bass=v/2;S.mod=true},v=>v*5+'%'),knob('ks','Sharp',20,()=>S.sharp*2,v=>{S.sharp=v/2;S.mod=true},v=>v*5+'%'),knob('kv','Virtualizer',20,()=>S.virt*2,v=>{S.virt=v/2;S.mod=true},v=>v*5+'%'),knob('kl','Volume',300,()=>S.vol,v=>S.vol=v,v=>v+'%',1)];
 $('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${f} Hz" aria-valuemin="-15" aria-valuemax="15"><i></i></div><span>${f<1000?f:f/1000+'k'}</span></div>`).join('');
+$('mix').innerHTML=PART.map((n,i)=>`<div class="part"><label for="mx${i}">${n}</label><input id="mx${i}" type="range" min="-6" max="6" step="1"><output></output><button aria-label="Dengar ${n} sahaja">Dengar</button></div>`).join('');
+const parts=[...$('mix').children];
+parts.forEach((e,i)=>{const r=e.children[1];r.onpointerdown=()=>mark();r.oninput=()=>{const m=[...(S.mix||[0,0,0,0])];m[i]=+r.value;S.mix=m;S.mod=true;ui()};e.children[3].onclick=()=>{solo=solo===i?-1:i;ui()}});
+$('clear').onchange=e=>{mark();S.clear=e.target.checked;S.mod=true;ui()};
 const sl=[...document.querySelectorAll('.sl')],sg=v=>v>0?'+'+v:''+v;
 function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
+  parts.forEach((e,i)=>{const v=(S.mix||[0,0,0,0])[i];e.children[1].value=v;e.children[2].textContent=sg(v);e.children[3].setAttribute('aria-pressed',solo===i);e.children[3].textContent=solo===i?'Berhenti':'Dengar'});$('clear').checked=!!S.clear;
   paint.forEach(f=>f());$('compat').checked=!!S.compat;$('out').value=S.out||'auto';$('out').options[0].text='Speaker: kesan sendiri ('+(auto==='phone'?'telefon':'luar')+')';$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
   const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pauto').hidden=ap||S.tab==='v';for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.a===(S.auto??1));$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
   $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
 }
-const use=(n,p)=>{mark();Object.assign(S,{sharp:0},structuredClone(p),{name:n,mod:false});ui()};
+const use=(n,p)=>{mark();solo=-1;Object.assign(S,{sharp:0,mix:[0,0,0,0],clear:n==='British Clear'},structuredClone(p),{name:n,mod:false});ui()};
 function grid(){
   const box=$('grid');box.textContent='';
   for(const[n,p]of[...Object.entries(S.mine),...Object.entries(PRE)]){const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 36 26"><polyline points="${p.g.map((v,i)=>i*3.6+1.8+','+(13-v)).join(' ')}"/></svg>`;b.append(n);b.setAttribute('aria-pressed',n===S.name&&!S.mod);b.onclick=()=>{use(n,p);grid()};box.append(b)}
@@ -272,7 +295,7 @@ for(const d of document.querySelectorAll('dialog')){d.querySelector('[data-x]').
 let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',6000)};
 $('save').onsubmit=e=>{e.preventDefault();const f=$('pname'),n=f.value.trim();if(!n)return;
   if(Object.hasOwn(PRE,n)){f.setCustomValidity('Nama ini milik preset asal. Cuba nama lain.');f.reportValidity();return}
-  S.mine={...S.mine,[n]:structuredClone({g:S.g,bass:S.bass,virt:S.virt,sharp:S.sharp,space:S.space})};S.name=n;S.mod=false;f.value='';$('ds').close();ui();say('Preset “'+n+'” disimpan pada peranti ini.')};
+  S.mine={...S.mine,[n]:structuredClone({g:S.g,bass:S.bass,virt:S.virt,sharp:S.sharp,mix:S.mix||[0,0,0,0],clear:!!S.clear,space:S.space})};S.name=n;S.mod=false;f.value='';$('ds').close();ui();say('Preset “'+n+'” disimpan pada peranti ini.')};
 $('pname').oninput=e=>e.target.setCustomValidity('');
 
 // built-in demo tune, synthesised as a WAV
@@ -319,7 +342,7 @@ function poll(){
   const sp=Native.speaker?.();if(sp&&sp!==auto){auto=sp;ui()}
   const o=JSON.parse(Native.info()),st=Native.status(),act=o.apps.filter(a=>a.playing),eqd=act.filter(a=>a.eq);
   $('disc').classList.toggle('spin',o.sound);
-  $('title').textContent=S.on&&eqd.length?'EQ aktif pada '+eqd.map(a=>a.name).join(', '):MSG[st]||'Bersedia';
+  $('title').textContent=S.on&&solo>=0?'Menonjolkan: '+PART[solo]:S.on&&eqd.length?'EQ aktif pada '+eqd.map(a=>a.name).join(', '):MSG[st]||'Bersedia';
   $('micb').hidden=o.mic;$('accb').hidden=o.access;
   $('beat').hidden=!o.mic;$('beat').textContent=live?(!S.on?'Bunyi dikesan, tetapi EQ dimatikan':['global','basic','sessionOn'].includes(st)?'Bunyi sedang melalui equalizer':'Bunyi dikesan, tetapi EQ belum aktif'):o.sound?'Ada bunyi, tetapi telefon tidak memberi data bar':'Tiada bunyi dimainkan';
   const k=JSON.stringify([o,S.on]);if(k===sig)return;sig=k;
