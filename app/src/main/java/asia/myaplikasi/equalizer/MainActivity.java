@@ -24,7 +24,8 @@ import org.json.*;
 public class MainActivity extends Activity {
     private WebView web;
     private boolean ready;
-    private final Levels levels = new Levels();
+    private final Levels levels = Levels.I;
+    static volatile boolean visible;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -124,8 +125,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); if (mic()) levels.start(); sync(); }
-    @Override protected void onPause() { web.evaluateJavascript("document.getElementById('au').pause()", null); web.onPause(); levels.stop(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); if (mic()) levels.start(); sync(); }
+    @Override protected void onPause() { web.evaluateJavascript("document.getElementById('au').pause()", null); web.onPause(); visible = false; Cfg c = Cfg.load(this); if (!c.on || c.auto == 0) levels.stop(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     /** EQ mungkin dimatikan dari notifikasi semasa skrin ini ditutup. */
@@ -259,6 +260,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String levels() { return levels.read(); }
         @JavascriptInterface public String info() { return MainActivity.this.info(); }
         @JavascriptInterface public String icon(String pkg) { return MainActivity.this.icon(pkg); }
+        @JavascriptInterface public String auto() { return AutoEq.json(); }
+        @JavascriptInterface public void accept() {
+            main.post(() -> { try { startForegroundService(new Intent(MainActivity.this, EqService.class).setAction(EqService.USE)); } catch (RuntimeException ignored) { } });
+        }
         @JavascriptInterface public String speaker() {
             for (AudioDeviceInfo d : getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
                 case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_WIRED_HEADSET:

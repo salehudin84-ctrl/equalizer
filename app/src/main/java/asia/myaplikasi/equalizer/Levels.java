@@ -4,6 +4,7 @@ import android.media.audiofx.Visualizer;
 
 /** Tahap bunyi output telefon untuk bar rhythm: 32 jalur, 0 hingga 100. */
 class Levels {
+    static final Levels I = new Levels();
     private static final int BARS = 32;
     private Visualizer vis;
     private byte[] fft;
@@ -41,6 +42,22 @@ class Levels {
             }
             return s.toString();
         } catch (RuntimeException e) { return ""; }
+    }
+
+    /** Tenaga 10 jalur oktaf untuk Auto, atau null jika senyap. */
+    synchronized double[] octaves() {
+        if (vis == null) return null;
+        try {
+            if (vis.getFft(fft) != Visualizer.SUCCESS) return null;
+            double hz = vis.getSamplingRate() / 1000.0 / fft.length, all = 0;
+            double[] p = new double[10];
+            for (int i = 0; i < 10; i++) {
+                int lo = Math.max(1, (int) Math.round(Cfg.FREQ[i] / 1.414 / hz)), hi = Math.min(fft.length / 2 - 1, Math.max(lo, (int) Math.round(Cfg.FREQ[i] * 1.414 / hz) - 1));
+                for (int k = lo; k <= hi; k++) p[i] += fft[2 * k] * fft[2 * k] + fft[2 * k + 1] * fft[2 * k + 1];
+                all += p[i];
+            }
+            return all < 100 ? null : p;
+        } catch (RuntimeException e) { return null; }
     }
 
     private int bin(int b, double hz) {

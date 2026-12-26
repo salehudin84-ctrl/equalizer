@@ -51,6 +51,16 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <canvas id="view" role="img" aria-label="Lengkung equalizer"></canvas>
 <p class="note" id="beat" style="text-align:center;margin:8px 0" hidden></p>
 <div id="micb" style="margin-top:10px" hidden><button class="hot" id="micgo" style="width:100%">Hidupkan bar rhythm</button><p class="note">Android akan minta kebenaran mikrofon. App ini hanya membaca bunyi yang dimainkan telefon, tidak merakam, dan tiada akses internet.</p></div>
+<section id="pauto">
+<style>
+#pauto{background:var(--plate);border-radius:14px;padding:12px 14px;margin:12px 0}#pauto p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+#seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep);border-radius:12px;padding:3px;margin-top:8px}
+#seg button{border:0;background:none;border-radius:9px;padding:4px;color:var(--mute)}#seg [aria-pressed=true]{background:var(--hot);color:#2b0d08}
+</style>
+<b>EQ ikut lagu</b>
+<div id="seg"><button data-a="0">Manual</button><button data-a="1">Cadang</button><button data-a="2">Auto</button></div>
+<p id="atext" role="status"></p><button id="ause" class="hot" style="width:100%;margin-top:10px" hidden>Guna cadangan ini</button>
+</section>
 <section id="pm">
 <style>
 #now{font-weight:600;font-size:20px;text-align:center;margin:14px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -207,7 +217,7 @@ function resp(f){
 const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
 function apply(){
   curve=Array.from({length:N},(_,i)=>resp(fx(i)));
-  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),bass:S.bass,g:F.map(f=>+resp(f).toFixed(2))}));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),auto:S.auto??1,bass:S.bass,g:F.map(f=>+resp(f).toFixed(2))}));
   clearTimeout(st);st=setTimeout(status,500);
 }
 let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',taken:'EQ diambil alih oleh app equalizer lain. Tutup app itu.',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
@@ -232,7 +242,7 @@ function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
   paint.forEach(f=>f());$('compat').checked=!!S.compat;$('out').value=S.out||'auto';$('out').options[0].text='Speaker: kesan sendiri ('+(auto==='phone'?'telefon':'luar')+')';$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
-  const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
+  const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pauto').hidden=ap||S.tab==='v';for(const b of $('seg').children)b.setAttribute('aria-pressed',+b.dataset.a===(S.auto??1));$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
   $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
 }
@@ -290,7 +300,7 @@ function draw(){
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
   g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
   g.fillStyle='#ff7a59';for(let i=0;i<NB;i++){const h=3+bars[i]*(H-12);g.fillRect(i*W/NB+1.5,H-h,W/NB-3,h)}
-  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(H/2-(S.on?d:0)/18*(H/2-6),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#7fe0d4';g.stroke();
+  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(H/2-(S.on?d+fixAt(i):0)/18*(H/2-6),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#7fe0d4';g.stroke();
 }
 // bar rhythm: tahap bunyi sebenar yang dibaca daripada output telefon
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;
@@ -323,6 +333,20 @@ function poll(){
   if(!o.apps.length){const li=document.createElement('li');li.textContent=o.sound?'Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.':'Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.';u.append(li)}
 }
 setInterval(poll,1000);
+// EQ ikut lagu
+let A={fix:[],sug:[]};
+function fixAt(i){if(!A.fix?.length)return 0;const x=Math.max(0,Math.min(8.999,Math.log2(fx(i)/31.25))),k=Math.floor(x);return A.fix[k]+(A.fix[k+1]-A.fix[k])*(x-k)}
+const tell=f=>{const m=(a,b)=>{let s=0;for(let i=a;i<=b;i++)s+=f[i]/(b-a+1);return Math.round(s)};return[['bass',m(1,2)],['vokal',m(5,6)],['treble',m(7,8)]].map(([n,v])=>n+' '+(v?sg(v)+' dB':'kekal')).join(', ')};
+function autoUI(){
+  if(document.hidden)return;const o=window.Native?.auto?.();if(o)A=JSON.parse(o);
+  const mode=S.auto??1,t=A.title?'“'+A.title+'”: ':'',st=A.state;
+  $('ause').hidden=!S.on||!mode||st!=='suggest';
+  $('atext').textContent=!mode?'EQ kekal ikut preset yang anda pilih.':!S.on?'Hidupkan EQ dahulu.':window.Native?.info&&!JSON.parse(Native.info()).mic?'Perlu kebenaran mikrofon. Tekan Hidupkan bar rhythm.':
+    st==='listen'?t+'sedang mendengar lagu…':st==='suggest'?t+'cadangan '+tell(A.sug):st==='applied'?t+'dilaras '+tell(A.fix):st==='nodata'?'Telefon tidak memberi data bunyi untuk lagu ini.':'Mainkan lagu untuk mula. Bass dalam preset anda tidak akan dikurangkan.';
+}
+setInterval(autoUI,700);
+for(const b of $('seg').children)b.onclick=()=>{S.auto=+b.dataset.a;ui();setTimeout(autoUI,150)};
+$('ause').onclick=()=>{window.Native?.accept?.();setTimeout(autoUI,300)};
 // pemain MP3/MP4
 let P={list:[]},hold=false,psig='';
 const mmss=t=>{const s=Math.floor(t/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
@@ -361,7 +385,7 @@ function pickList(){
 $('find').oninput=pickList;$('dq').addEventListener('close',openers);
 const ro=new ResizeObserver(draw);ro.observe(cv);
 auto=window.Native?.speaker?.()||auto;if(!S.dum||S.dum<2&&S.name==='Dum Dum'){mark();Object.assign(S,structuredClone(PRE['Dum Dum']),{name:'Dum Dum',mod:false,power:true})}
-S.dum=2;ui();deck();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
+S.dum=2;ui();deck();autoUI();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
 }
 </script>
 </body>

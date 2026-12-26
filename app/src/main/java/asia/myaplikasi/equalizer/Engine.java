@@ -56,7 +56,7 @@ class Engine {
             } else if (eq != null) {
                 short[] r = eq.getBandLevelRange();
                 for (short b = 0; b < eq.getNumberOfBands(); b++) {
-                    float mb = 100 * c.at(eq.getCenterFreq(b) / 1000f);
+                    float mb = 100 * Cfg.at(c.g, eq.getCenterFreq(b) / 1000f);
                     eq.setBandLevel(b, (short) Cfg.clamp(mb, r[0], r[1]));
                 }
                 good = eq.setEnabled(true) == AudioEffect.SUCCESS;

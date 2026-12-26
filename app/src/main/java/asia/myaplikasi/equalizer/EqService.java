@@ -9,7 +9,8 @@ import java.util.*;
 
 /** Mengekalkan EQ walaupun skrin app ditutup. */
 public class EqService extends Service {
-    static final String OFF = "asia.myaplikasi.equalizer.OFF";
+    static final String OFF = "asia.myaplikasi.equalizer.OFF", USE = "asia.myaplikasi.equalizer.USE";
+    private AutoEq auto;
     static volatile String status = "off";
     private Engine global;
     private final Map<Integer, Engine> sessions = new HashMap<>();
@@ -38,6 +39,7 @@ public class EqService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        auto = new AutoEq(this);
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("eq", "Equalizer aktif", NotificationManager.IMPORTANCE_LOW));
         IntentFilter f = new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
@@ -53,13 +55,18 @@ public class EqService extends Service {
         else startForeground(1, n);
         if (i != null && OFF.equals(i.getAction())) { Cfg.setOn(this, false); c.on = false; }
         if (!c.on) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
+        auto.mode(c.auto);
+        if (i != null && USE.equals(i.getAction())) auto.accept();
         update();
         return START_STICKY;
     }
 
-    private void update() {
+    void refresh() { if (Cfg.load(this).on) getSystemService(NotificationManager.class).notify(1, note(Cfg.load(this))); }
+
+    void update() {
         Cfg c = Cfg.load(this);
         if (!c.on) return;
+        c.add(AutoEq.fix);
         if (!c.compat) {
             for (Engine e : sessions.values()) e.release();
             sessions.clear();
@@ -90,13 +97,18 @@ public class EqService extends Service {
     private Notification note(Cfg c) {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent off = PendingIntent.getService(this, 1, new Intent(this, EqService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, "eq").setSmallIcon(R.drawable.ic_eq).setContentTitle("Equalizer aktif")
-                .setContentText(c.name).setContentIntent(open).setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Matikan", off).build()).build();
+        boolean sug = AutoEq.sug != null;
+        Notification.Builder b = new Notification.Builder(this, "eq").setSmallIcon(R.drawable.ic_eq).setContentTitle("Equalizer aktif")
+                .setContentText(sug ? "Ada cadangan EQ" + (AutoEq.title.isEmpty() ? "" : ": " + AutoEq.title) : c.name).setContentIntent(open).setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, "Matikan", off).build());
+        if (sug) b.addAction(new Notification.Action.Builder(null, "Guna cadangan", PendingIntent.getService(this, 2, new Intent(this, EqService.class).setAction(USE), PendingIntent.FLAG_IMMUTABLE)).build());
+        return b.build();
     }
 
     @Override public void onDestroy() {
         unregisterReceiver(player);
+        auto.stop();
+        if (!MainActivity.visible) Levels.I.stop();
         live = null;
         known.clear();
         if (global != null) global.release();
