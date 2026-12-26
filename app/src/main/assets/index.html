@@ -45,6 +45,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 <section id="pe">
 <div class="row"><button id="pick" aria-haspopup="dialog"><span id="pname2"></span></button><button id="saveb" style="min-height:52px">Simpan</button></div>
 <div class="knobs"><div class="knob" id="kb"></div><div class="knob" id="kv"></div></div>
+<div class="row" style="margin:10px 0 12px;flex-wrap:wrap"><label class="sr" for="out">Jenis speaker</label><select id="out" style="flex:1 1 180px"><option value="auto">Speaker: kesan sendiri</option><option value="phone">Speaker telefon / tablet</option><option value="big">Bluetooth, speaker besar atau fon</option></select><button id="kick">Uji dum dum</button></div>
 </section>
 <section id="pv"><div class="knob big" id="kl"></div><p class="note" id="loud" style="text-align:center"></p><label class="row" style="min-height:44px;margin-bottom:12px"><input type="checkbox" id="power2" style="min-height:26px;width:26px;flex:none;accent-color:var(--hot)"><span><b>Mod Power</b><br><span style="color:var(--mute);font-size:14px">Bunyi lebih padat dan kuat. Matikan untuk bunyi asli yang lebih lembut.</span></span></label></section>
 <canvas id="view" role="img" aria-label="Lengkung equalizer"></canvas>
@@ -143,7 +144,8 @@ const F=[31,62,125,250,500,1000,2000,4000,8000,16000],MAX=15,Q=1.41;
 // reverb: label, seconds, wet mix, pre-delay seconds
 const SP={none:['Tiada',0,0,0],plate:['Plate',1.4,.28,0],sroom:['Bilik kecil',.35,.22,.003],lroom:['Bilik besar',.8,.26,.01],mhall:['Dewan sederhana',1.8,.3,.02],lhall:['Dewan besar',3,.36,.03]};
 // name | 10 bands in dB | bass 0-10 | virtualizer 0-10 | space
-const PRE=Object.fromEntries(`Power Max|3 6 6 3 0 1 3 5 5 4|5|4
+const PRE=Object.fromEntries(`Dum Dum|3 6 6 3 -2 -3 -3 -1 1 1|9
+Power Max|3 6 6 3 0 1 3 5 5 4|5|4
 Power Bass|8 9 7 3 0 0 1 2 3 2|8|2
 British Rock|-3 4 5 3 0 1 3 4 1 -2|3|1
 British Vintage|-2 3 5 4 2 1 1 0 -2 -5|2
@@ -190,18 +192,21 @@ let hist=[];const mark=()=>{const s=snap();if(hist.at(-1)!==s)hist.push(s);if(hi
 
 let ctx;
 function mag(b,a,w){const p=c=>{const r=c[0]+c[1]*Math.cos(w)+c[2]*Math.cos(2*w),i=c[1]*Math.sin(w)+c[2]*Math.sin(2*w);return r*r+i*i};return 10*Math.log10(p(b)/p(a))}
+let auto='phone';const small=()=>(S.out||'auto')==='phone'||(S.out||'auto')==='auto'&&auto==='phone';
 function resp(f){
   const sr=ctx?.sampleRate||48000,w=2*Math.PI*f/sr;let d=0;
   F.forEach((f0,i)=>{const g=S.g[i];if(!g)return;const A=10**(g/40),w0=2*Math.PI*f0/sr,al=Math.sin(w0)/(2*Q),c=-2*Math.cos(w0);d+=mag([1+al*A,c,1-al*A],[1+al/A,c,1-al/A],w)});
-  if(S.bass){const A=10**(S.bass*1.2/40),w0=2*Math.PI*100/sr,c=Math.cos(w0),k=Math.sqrt(2*A)*Math.sin(w0);
-    d+=mag([A*(A+1-(A-1)*c+k),2*A*(A-1-(A+1)*c),A*(A+1-(A-1)*c-k)],[A+1+(A-1)*c+k,-2*(A-1+(A+1)*c),A+1+(A-1)*c-k],w)}
+  // Bass Boost: speaker kecil tak mampu keluarkan bass dalam, jadi kuatkan pukulan sekitar 160 Hz
+  const pk=(f0,g,q)=>{const A=10**(g/40),w0=2*Math.PI*f0/sr,al=Math.sin(w0)/(2*q),c=-2*Math.cos(w0);d+=mag([1+al*A,c,1-al*A],[1+al/A,c,1-al/A],w)};
+  if(S.bass&&small()){pk(160,S.bass*1.4,.7);pk(320,S.bass*.3,1);pk(32,-S.bass*.7,.7)}
+  else if(S.bass){const A=10**(S.bass*1.3/40),w0=2*Math.PI*100/sr,c=Math.cos(w0),k=Math.sqrt(2*A)*Math.sin(w0);
+    d+=mag([A*(A+1-(A-1)*c+k),2*A*(A-1-(A+1)*c),A*(A+1-(A-1)*c-k)],[A+1+(A-1)*c+k,-2*(A-1+(A+1)*c),A+1+(A-1)*c-k],w);pk(70,S.bass*.4,1)}
   return d;
 }
 const N=140,LO=20,HI=20000,fx=i=>LO*(HI/LO)**(i/(N-1));let curve=[];
-const SH=[1,.95,.4,.1,0,0,0,0,0,0];
 function apply(){
   curve=Array.from({length:N},(_,i)=>resp(fx(i)));
-  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),g:S.g.map((v,i)=>v+S.bass*1.2*SH[i])}));
+  window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),bass:S.bass,g:F.map(f=>+resp(f).toFixed(2))}));
   clearTimeout(st);st=setTimeout(status,500);
 }
 let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',taken:'EQ diambil alih oleh app equalizer lain. Tutup app itu.',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
@@ -224,7 +229,7 @@ $('bands').innerHTML=F.map(f=>`<div class="band"><b></b><div class="sl" role="sl
 const sl=[...document.querySelectorAll('.sl')],sg=v=>v>0?'+'+v:''+v;
 function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
-  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
+  paint.forEach(f=>f());$('compat').checked=!!S.compat;$('out').value=S.out||'auto';$('out').options[0].text='Speaker: kesan sendiri ('+(auto==='phone'?'telefon':'luar')+')';$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
   const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('pm').hidden=S.tab!=='m';$('tm').setAttribute('aria-selected',S.tab==='m');$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
   $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
@@ -242,6 +247,8 @@ sl.forEach((e,i)=>{
   e.ondblclick=()=>{S.g[i]=0;ui()};
   e.onkeydown=v=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:3,PageDown:-3}[v.key];if(!d)return;v.preventDefault();mark();S.g[i]=clamp(S.g[i]+d,-MAX,MAX);S.mod=true;ui()};
 });
+$('out').onchange=e=>{S.out=e.target.value;ui()};
+$('kick').onclick=()=>{if(P.playing)mus('toggle');const on=!au.paused&&au.dataset.k;au.pause();if(on)return;au.dataset.k='1';au.src=kickU??=demo(true);au.play()};let kickU,demoU;
 $('power2').onchange=e=>{S.power=e.target.checked;ui()};
 $('compat').onchange=e=>{S.compat=e.target.checked;ui()};
 $('power').onclick=()=>{S.on=!S.on;ui()};$('te').onclick=()=>{S.tab='e';ui()};$('tv').onclick=()=>{S.tab='v';ui()};
@@ -258,7 +265,7 @@ $('save').onsubmit=e=>{e.preventDefault();const f=$('pname'),n=f.value.trim();if
 $('pname').oninput=e=>e.target.setCustomValidity('');
 
 // built-in demo tune, synthesised as a WAV
-function demo(){
+function demo(kick){
   const sr=44100,L=sr*8,d=new Float32Array(L),beat=sr/2,ch=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]];
   for(let n=0;n<L;n++){const t=n/sr,b=n%beat/sr,h=n%(beat/2)/sr,c=ch[Math.floor(t/2)],s=Math.floor(n/(beat/2));
     let v=Math.sin(2*Math.PI*(48*b+9*(1-Math.exp(-b*28))))*Math.exp(-b*9)*.42;
@@ -267,14 +274,15 @@ function demo(){
     for(const q of c)v+=Math.sin(2*Math.PI*q*t)*.03;
     v+=(Math.random()*2-1)*Math.exp(-h*(s%2?35:80))*.09;
     if(Math.floor(n/beat)%2)v+=(Math.random()*2-1)*Math.exp(-b*18)*.13;
+    if(kick)v=Math.sin(2*Math.PI*(55*b+7*(1-Math.exp(-b*22))))*Math.exp(-b*8)*.6;
     d[n]=v*Math.min(1,(L-n)/400,n/50)}
   const w=new DataView(new ArrayBuffer(44+L*2)),str=(o,s)=>[...s].forEach((c,i)=>w.setUint8(o+i,c.charCodeAt(0)));
   str(0,'RIFF');w.setUint32(4,36+L*2,true);str(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,1,true);w.setUint32(24,sr,true);w.setUint32(28,sr*2,true);w.setUint16(32,2,true);w.setUint16(34,16,true);str(36,'data');w.setUint32(40,L*2,true);
   for(let n=0;n<L;n++)w.setInt16(44+n*2,clamp(d[n],-1,1)*32767,true);
   return URL.createObjectURL(new Blob([w],{type:'audio/wav'}));
 }
-$('play').onclick=()=>{if(P.list.length&&au.paused){mus(P.open?'toggle':'play',P.i);return}if(!au.src)au.src=demo();au.paused?au.play():au.pause()};
-au.onplay=()=>{$('play').textContent='Henti'};au.onpause=()=>{$('play').textContent='Uji bunyi'};
+$('play').onclick=()=>{if(P.list.length&&au.paused){mus(P.open?'toggle':'play',P.i);return}if(!au.paused){au.pause();return}au.dataset.k='';au.src=demoU??=demo();au.play()};
+au.onplay=()=>{$('kick').textContent=au.dataset.k?'Henti':'Uji dum dum';$('play').textContent='Henti'};au.onpause=()=>{$('kick').textContent='Uji dum dum';$('play').textContent='Uji bunyi'};
 const cv=$('view'),g=cv.getContext('2d'),NB=32;let bars=new Float32Array(NB),live=false;
 function draw(){
   const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
@@ -297,6 +305,7 @@ requestAnimationFrame(loop);
 const icons={};let sig='';
 function poll(){
   if(document.hidden||!window.Native?.info)return;
+  const sp=Native.speaker?.();if(sp&&sp!==auto){auto=sp;ui()}
   const o=JSON.parse(Native.info()),st=Native.status(),act=o.apps.filter(a=>a.playing),eqd=act.filter(a=>a.eq);
   $('disc').classList.toggle('spin',o.sound);
   $('title').textContent=S.on&&eqd.length?'EQ aktif pada '+eqd.map(a=>a.name).join(', '):MSG[st]||'Bersedia';
@@ -350,6 +359,7 @@ function pickList(){
 }
 $('find').oninput=pickList;$('dq').addEventListener('close',openers);
 const ro=new ResizeObserver(draw);ro.observe(cv);
+auto=window.Native?.speaker?.()||auto;if(!S.dum){S.dum=1;mark();Object.assign(S,structuredClone(PRE['Dum Dum']),{name:'Dum Dum',mod:false,power:true})}
 ui();deck();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
 }
 </script>

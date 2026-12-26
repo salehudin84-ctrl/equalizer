@@ -10,6 +10,7 @@ class Engine {
     private Equalizer eq;            // telefon lain: band asal telefon
     private LoudnessEnhancer loud;
     private Virtualizer virt;
+    private BassBoost bass;          // kesan bass asal telefon, jika ada
 
     Engine(int session) {
         if (Build.VERSION.SDK_INT >= 28) {
@@ -23,6 +24,7 @@ class Engine {
             try { eq = new Equalizer(PRIORITY, session); } catch (RuntimeException e) { eq = null; }
             try { loud = new LoudnessEnhancer(session); } catch (RuntimeException e) { loud = null; }
         }
+        try { bass = new BassBoost(PRIORITY, session); } catch (RuntimeException e) { bass = null; }
         try { virt = new Virtualizer(PRIORITY, session); } catch (RuntimeException e) { virt = null; }
     }
 
@@ -62,6 +64,12 @@ class Engine {
             }
         } catch (RuntimeException e) { good = false; }
         try {
+            if (bass != null) {
+                if (c.bass > 0 && bass.getStrengthSupported()) bass.setStrength((short) (c.bass * 100));
+                bass.setEnabled(c.bass > 0);
+            }
+        } catch (RuntimeException ignored) { }
+        try {
             if (virt != null) {
                 if (c.virt > 0 && virt.getStrengthSupported()) virt.setStrength((short) (c.virt * 100));
                 virt.setEnabled(c.virt > 0);
@@ -70,9 +78,9 @@ class Engine {
         return good;
     }
 
-    /** Pemampat 4 jalur: angkat bunyi perlahan dan tahan puncak, supaya padat tanpa pecah. */
+    /** Pemampat 4 jalur. Jalur bass sengaja lambat dan ringan supaya pukulan "dum" tidak jadi rata. */
     private static DynamicsProcessing.Mbc punch(boolean on) {
-        float[][] b = {{120, 15, 120, 3, -24, 7}, {500, 10, 100, 2.5f, -24, 5}, {4000, 5, 80, 2.5f, -26, 6}, {20000, 3, 60, 2.5f, -28, 6}};
+        float[][] b = {{150, 45, 90, 1.3f, -14, 3}, {500, 15, 100, 2, -20, 2}, {4000, 8, 90, 2, -22, 3}, {20000, 4, 70, 2, -24, 3}};
         DynamicsProcessing.Mbc m = new DynamicsProcessing.Mbc(true, on, b.length);
         for (int i = 0; i < b.length; i++)
             m.setBand(i, new DynamicsProcessing.MbcBand(on, b[i][0], b[i][1], b[i][2], b[i][3], b[i][4], 6, -90, 1, 0, b[i][5]));
@@ -80,6 +88,6 @@ class Engine {
     }
 
     void release() {
-        for (AudioEffect e : new AudioEffect[]{dp, eq, loud, virt}) if (e != null) try { e.release(); } catch (RuntimeException ignored) { }
+        for (AudioEffect e : new AudioEffect[]{dp, eq, loud, virt, bass}) if (e != null) try { e.release(); } catch (RuntimeException ignored) { }
     }
 }

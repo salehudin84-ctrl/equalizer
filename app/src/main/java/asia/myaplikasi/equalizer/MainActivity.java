@@ -259,6 +259,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String levels() { return levels.read(); }
         @JavascriptInterface public String info() { return MainActivity.this.info(); }
         @JavascriptInterface public String icon(String pkg) { return MainActivity.this.icon(pkg); }
+        @JavascriptInterface public String speaker() {
+            for (AudioDeviceInfo d : getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
+                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP: case AudioDeviceInfo.TYPE_WIRED_HEADPHONES: case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+                case AudioDeviceInfo.TYPE_USB_HEADSET: case AudioDeviceInfo.TYPE_USB_DEVICE: case AudioDeviceInfo.TYPE_HDMI: case AudioDeviceInfo.TYPE_LINE_ANALOG:
+                case 26: case 27: return "big";   // 26, 27: Bluetooth LE
+            }
+            return "phone";
+        }
         @JavascriptInterface public String player() { return PlayerService.state(); }
         @JavascriptInterface public void music(String cmd, int v) { main.post(() -> MainActivity.this.music(cmd, v)); }
         @JavascriptInterface public String launchers() { return MainActivity.this.launchers(); }

@@ -7,7 +7,7 @@ import org.json.*;
 class Cfg {
     static final float[] FREQ = {31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000};
     boolean on, compat, power;
-    float vol = 100, virt;
+    float vol = 100, virt, bass;
     String name = "";
     final float[] g = new float[10];
     /** Lengkung halus: 31 band, satu pertiga oktaf bermula 20 Hz. */
@@ -26,6 +26,7 @@ class Cfg {
             r.compat = o.optBoolean("compat");
             r.power = o.optBoolean("power");
             r.vol = clamp((float) o.optDouble("vol", 100), 0, 300);
+            r.bass = clamp((float) o.optDouble("bass", 0), 0, 10);
             r.virt = clamp((float) o.optDouble("virt", 0), 0, 10);
             r.name = o.optString("name");
             for (int i = 0; i < 10; i++) r.g[i] = clamp((float) a.optDouble(i, 0), -15, 30);
@@ -42,12 +43,12 @@ class Cfg {
         } catch (JSONException ignored) { }
     }
 
-    /** Tolak sebahagian daripada boost paling tinggi; limiter menahan selebihnya. */
+    /** Beri ruang kepada bass, supaya limiter tidak meratakan pukulannya. */
     float inputGain() {
         float peak = 0;
-        for (float x : g) peak = Math.max(peak, x);
+        for (float x : fine) peak = Math.max(peak, x);
         double v = vol <= 0 ? -80 : vol <= 100 ? 40 * Math.log10(vol / 100) : (vol - 100) * 0.075;
-        return clamp((float) v - (power ? 0 : peak * 0.5f), -80, 15);
+        return clamp((float) v - peak * (power ? 0.6f : 0.8f), -80, 15);
     }
 
     static float center(int i) { return (float) (20 * Math.pow(2, i / 3.0)); }
