@@ -13,14 +13,24 @@ public class EqService extends Service {
     static volatile String status = "off";
     private Engine global;
     private final Map<Integer, Engine> sessions = new HashMap<>();
-    private final Set<Integer> known = new HashSet<>();
+    /** Sesi audio yang diumumkan oleh app muzik, dan nama pakejnya. */
+    static final Map<Integer, String> known = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile Engine live;
+
+    static String now() {
+        Engine e = live;
+        return e != null && (status.equals("global") || status.equals("basic")) && !e.alive() ? "taken" : status;
+    }
 
     // App muzik mengumumkan sesi audionya; digunakan dalam mod serasi
     private final BroadcastReceiver player = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             int id = i.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0);
             if (id <= 0) return;
-            if (AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION.equals(i.getAction())) known.add(id);
+            if (AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION.equals(i.getAction())) {
+                String p = i.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME);
+                known.put(id, p == null ? "" : p);
+            }
             else { known.remove(id); Engine e = sessions.remove(id); if (e != null) e.release(); }
             update();
         }
@@ -60,11 +70,13 @@ public class EqService extends Service {
                 global = new Engine(0);
                 good = global.ok() && global.apply(c);
             }
+            live = global;
             status = !good ? "fail" : global.full() ? "global" : "basic";
         } else {
+            live = null;
             if (global != null) { global.release(); global = null; }
             boolean any = false;
-            for (int id : known) {
+            for (int id : known.keySet()) {
                 Engine e = sessions.get(id);
                 if (e == null) sessions.put(id, e = new Engine(id));
                 any |= e.apply(c);
@@ -83,6 +95,8 @@ public class EqService extends Service {
 
     @Override public void onDestroy() {
         unregisterReceiver(player);
+        live = null;
+        known.clear();
         if (global != null) global.release();
         for (Engine e : sessions.values()) e.release();
         status = "off";

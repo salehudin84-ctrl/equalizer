@@ -1,6 +1,6 @@
 # Equalizer Muzik (Android)
 
-Equalizer 10 slider (31 band dalaman pada Android 9+), Mod Power dan limiter, untuk bunyi app lain pada telefon. Android 8.0 ke atas. Tiada kebenaran internet atau mikrofon.
+Equalizer 10 slider (31 band dalaman pada Android 9+), Mod Power dan limiter, untuk bunyi app lain pada telefon. Android 8.0 ke atas. Tiada kebenaran internet. Kebenaran mikrofon (pilihan) hanya untuk bar rhythm, dan akses notifikasi (pilihan) hanya untuk mengenal pasti app muzik.
 
 ## Bina APK
 Tolak kod ke GitHub. APK terkini ada di **Releases**.

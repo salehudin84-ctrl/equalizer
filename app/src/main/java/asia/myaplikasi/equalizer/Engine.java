@@ -26,6 +26,12 @@ class Engine {
         try { virt = new Virtualizer(PRIORITY, session); } catch (RuntimeException e) { virt = null; }
     }
 
+    /** Benar jika kesan masih hidup dan masih dikawal oleh app ini. */
+    boolean alive() {
+        AudioEffect e = dp != null ? dp : eq;
+        try { return e != null && e.hasControl() && e.getEnabled(); } catch (RuntimeException x) { return false; }
+    }
+
     boolean ok() { return dp != null || eq != null; }
     boolean full() { return dp != null; }
 

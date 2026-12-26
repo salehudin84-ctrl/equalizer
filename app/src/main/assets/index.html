@@ -26,7 +26,7 @@ header{justify-content:space-between}
 #power i{width:52px;height:30px;border-radius:15px;background:var(--line);padding:3px;transition:.15s}
 #power i::after{content:"";display:block;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:.15s}
 #power[aria-checked=true] i{background:var(--hot)}#power[aria-checked=true] i::after{margin-left:22px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;margin:8px 0 16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;margin:8px 0 16px}
 .tabs button{background:none;border:0;border-bottom:3px solid var(--line);border-radius:0;color:var(--mute);font-size:18px}
 .tabs button[aria-selected=true]{color:var(--ink);border-color:var(--hot)}
 #pick{flex:1;display:flex;justify-content:space-between;align-items:center;font-size:18px;min-height:52px}
@@ -40,7 +40,7 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 .note{color:var(--mute);font-size:14px;margin:12px 0}
 </style>
 <header class="row"><h1>Equalizer muzik</h1><button id="power" role="switch"><span></span><i></i></button></header>
-<div class="tabs" role="tablist"><button role="tab" id="tv">Volume</button><button role="tab" id="te">Equalizer</button></div>
+<div class="tabs" role="tablist"><button role="tab" id="tv">Volume</button><button role="tab" id="te">Equalizer</button><button role="tab" id="ta">App</button></div>
 
 <section id="pe">
 <div class="row"><button id="pick" aria-haspopup="dialog"><span id="pname2"></span></button><button id="saveb" style="min-height:52px">Simpan</button></div>
@@ -48,6 +48,20 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 </section>
 <section id="pv"><div class="knob big" id="kl"></div><p class="note" id="loud" style="text-align:center"></p><label class="row" style="min-height:44px;margin-bottom:12px"><input type="checkbox" id="power2" style="min-height:26px;width:26px;flex:none;accent-color:var(--hot)"><span><b>Mod Power</b><br><span style="color:var(--mute);font-size:14px">Bunyi lebih padat dan kuat. Matikan untuk bunyi asli yang lebih lembut.</span></span></label></section>
 <canvas id="view" role="img" aria-label="Lengkung equalizer"></canvas>
+<p class="note" id="beat" style="text-align:center;margin:8px 0" hidden></p>
+<div id="micb" style="margin-top:10px" hidden><button class="hot" id="micgo" style="width:100%">Hidupkan bar rhythm</button><p class="note">Android akan minta kebenaran mikrofon. App ini hanya membaca bunyi yang dimainkan telefon, tidak merakam, dan tiada akses internet.</p></div>
+<section id="pa">
+<style>
+#apps{list-style:none;margin:14px 0;padding:0}#apps li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#apps img{width:46px;height:46px;border-radius:11px;background:var(--plate);flex:none}#apps div{flex:1}
+#apps b,#apps span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#apps b{font-weight:600;font-size:18px}#apps span{color:var(--mute);font-size:14px}
+#apps em{font-style:normal;font-size:14px;font-weight:600;padding:5px 11px;border-radius:14px;background:var(--plate);color:var(--mute);white-space:nowrap}#apps .on{background:var(--cool);color:#0d2b2a}
+</style>
+<h2 style="margin-top:18px">App yang guna equalizer</h2>
+<ul id="apps"></ul>
+<div id="accb" hidden><button class="hot" id="accgo" style="width:100%">Tunjukkan nama app</button><p class="note">Hidupkan akses notifikasi untuk Equalizer Muzik. Ia digunakan hanya untuk mengenal pasti app muzik dan tajuk lagu. Jika suis itu dikunci: Tetapan > App > Equalizer Muzik > menu tiga titik > Benarkan tetapan terhad.</p></div>
+<p class="note">Permainan dan sesetengah app tidak melaporkan dirinya, jadi mungkin tidak tersenarai walaupun EQ berfungsi.</p>
+</section>
 <section id="pe2">
 <style>
 #bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin-top:14px}
@@ -161,8 +175,8 @@ function apply(){
   window.Native?.apply(JSON.stringify({on:S.on,vol:S.vol,virt:S.virt,compat:!!S.compat,power:S.power,h:Array.from({length:31},(_,i)=>+resp(20*2**(i/3)).toFixed(2)),name:S.name+(S.mod?' (diubah)':''),g:S.g.map((v,i)=>v+S.bass*1.2*SH[i])}));
   clearTimeout(st);st=setTimeout(status,500);
 }
-let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
-function status(){$('title').textContent=MSG[window.Native?.status()]||'Bersedia'}
+let st;const MSG={off:'EQ dimatikan',global:'Aktif untuk semua app',basic:'Aktif (mod asas telefon)',session:'Mod serasi: menunggu app muzik dimainkan',sessionOn:'Aktif pada app muzik',taken:'EQ diambil alih oleh app equalizer lain. Tutup app itu.',fail:'Telefon ini menyekat EQ. Cuba mod serasi.'};
+function status(){sig='';poll()}
 // knobs
 const pt=(r,t)=>{const a=(135+270*t)*Math.PI/180;return[(100+r*Math.cos(a)).toFixed(1),(100+r*Math.sin(a)).toFixed(1)]};
 const arc=t=>`M${pt(66,0)}A66 66 0 ${t>2/3?1:0} 1 ${pt(66,t)}`;
@@ -183,7 +197,7 @@ function ui(){
   sl.forEach((e,i)=>{const v=S.g[i],p=(MAX-v)/(2*MAX);e.style.setProperty('--v',p);e.style.setProperty('--p',p*100+'%');e.setAttribute('aria-valuenow',v);e.previousElementSibling.textContent=sg(v)});
   paint.forEach(f=>f());$('compat').checked=!!S.compat;$('power2').checked=S.power;$('pname2').textContent=S.name+(S.mod?' (diubah)':'');
   $('power').setAttribute('aria-checked',S.on);$('power').firstChild.textContent=S.on?'EQ hidup':'EQ mati';$('pe').classList.toggle('off',!S.on);$('pe2').classList.toggle('off',!S.on);
-  const e=S.tab==='e';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=e;$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',!e);
+  const e=S.tab==='e',ap=S.tab==='a';$('pe').hidden=$('pe2').hidden=!e;$('pv').hidden=S.tab!=='v';$('pa').hidden=!ap;$('ta').setAttribute('aria-selected',ap);$('te').setAttribute('aria-selected',e);$('tv').setAttribute('aria-selected',S.tab==='v');
   $('loud').textContent=S.vol>100?'Melebihi 100%: bunyi boleh pecah dan merosakkan pendengaran atau speaker. Naikkan perlahan-lahan.':'Boleh dinaikkan hingga 300% untuk lagu yang terlalu perlahan.';
   $('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.5;apply();keep();draw();
 }
@@ -202,6 +216,7 @@ sl.forEach((e,i)=>{
 $('power2').onchange=e=>{S.power=e.target.checked;ui()};
 $('compat').onchange=e=>{S.compat=e.target.checked;ui()};
 $('power').onclick=()=>{S.on=!S.on;ui()};$('te').onclick=()=>{S.tab='e';ui()};$('tv').onclick=()=>{S.tab='v';ui()};
+$('ta').onclick=()=>{S.tab='a';ui();poll()};$('micgo').onclick=()=>window.Native?.ask('mic');$('accgo').onclick=()=>window.Native?.ask('apps');
 $('flat').onclick=()=>use('Flat',PRE.Flat);
 $('undo').onclick=()=>{const h=hist.pop();if(h){Object.assign(S,JSON.parse(h));ui()}};
 $('pick').onclick=()=>{grid();$('dp').showModal();$('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};
@@ -230,16 +245,43 @@ function demo(){
   return URL.createObjectURL(new Blob([w],{type:'audio/wav'}));
 }
 $('play').onclick=()=>{if(!au.src)au.src=demo();au.paused?au.play():au.pause()};
-au.onplay=()=>{$('play').textContent='Henti';$('disc').className='spin'};au.onpause=()=>{$('play').textContent='Uji bunyi';$('disc').className=''};
-const cv=$('view'),g=cv.getContext('2d');
+au.onplay=()=>{$('play').textContent='Henti'};au.onpause=()=>{$('play').textContent='Uji bunyi'};
+const cv=$('view'),g=cv.getContext('2d'),NB=32;let bars=new Float32Array(NB),live=false;
 function draw(){
   const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*r)||cv.height!==Math.round(H*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r)}
   g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
-  const Y=d=>H/2-d/18*(H/2-6),y=d=>clamp(Y(S.on?d:0),3,H-3);
-  g.fillStyle='#ff7a5955';g.beginPath();g.moveTo(0,H);curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,y(d)));g.lineTo(W,H);g.fill();
-  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(Y(S.on?d:0),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#7fe0d4';g.stroke();
+  g.fillStyle='#ff7a59';for(let i=0;i<NB;i++){const h=3+bars[i]*(H-12);g.fillRect(i*W/NB+1.5,H-h,W/NB-3,h)}
+  g.beginPath();curve.forEach((d,i)=>g.lineTo(i/(N-1)*W,clamp(H/2-(S.on?d:0)/18*(H/2-6),3,H-3)));g.lineWidth=3;g.lineJoin='round';g.strokeStyle='#7fe0d4';g.stroke();
 }
+// bar rhythm: tahap bunyi sebenar yang dibaca daripada output telefon
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0;
+function loop(t){
+  requestAnimationFrame(loop);if(document.hidden||t-last<33)return;last=t;
+  const a=window.Native?.levels?.()||'';let v=a?a.split(',').map(Number):[];
+  for(let i=0;i<NB;i++)bars[i]=Math.max((v[i]||0)/100,bars[i]*.82);
+  const top=Math.max(...bars);live=top>.06;draw();
+  $('disc').style.scale=calm?1:1+.16*(bars[0]+bars[1]+bars[2]+bars[3])/4;
+}
+requestAnimationFrame(loop);
+// skrin app: siapa sedang mengeluarkan bunyi
+const icons={};let sig='';
+function poll(){
+  if(document.hidden||!window.Native?.info)return;
+  const o=JSON.parse(Native.info()),st=Native.status(),act=o.apps.filter(a=>a.playing),eqd=act.filter(a=>a.eq);
+  $('disc').classList.toggle('spin',o.sound);
+  $('title').textContent=S.on&&eqd.length?'EQ aktif pada '+eqd.map(a=>a.name).join(', '):MSG[st]||'Bersedia';
+  $('micb').hidden=o.mic;$('accb').hidden=o.access;
+  $('beat').hidden=!o.mic;$('beat').textContent=live?(!S.on?'Bunyi dikesan, tetapi EQ dimatikan':['global','basic','sessionOn'].includes(st)?'Bunyi sedang melalui equalizer':'Bunyi dikesan, tetapi EQ belum aktif'):o.sound?'Ada bunyi, tetapi telefon tidak memberi data bar':'Tiada bunyi dimainkan';
+  const k=JSON.stringify([o,S.on]);if(k===sig)return;sig=k;
+  const u=$('apps');u.textContent='';
+  for(const a of o.apps){
+    const li=document.createElement('li'),im=document.createElement('img'),d=document.createElement('div'),n=document.createElement('b'),t=document.createElement('span'),c=document.createElement('em');
+    icons[a.pkg]??=Native.icon(a.pkg);if(icons[a.pkg])im.src=icons[a.pkg];im.alt='';n.textContent=a.name;t.textContent=a.title||(a.playing?'Sedang main':'Dijeda');
+    const on=S.on&&a.eq&&a.playing;c.textContent=on?'Guna EQ':a.playing?'Tanpa EQ':'Dijeda';c.className=on?'on':'';d.append(n,t);li.append(im,d,c);u.append(li)}
+  if(!o.apps.length){const li=document.createElement('li');li.textContent=o.sound?'Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.':'Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.';u.append(li)}
+}
+setInterval(poll,1000);
 const ro=new ResizeObserver(draw);ro.observe(cv);
 ui();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
 }

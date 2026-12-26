@@ -4,15 +4,27 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Insets;
+import android.content.ComponentName;
+import android.content.pm.ApplicationInfo;
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+import android.media.*;
+import android.media.session.*;
+import android.net.Uri;
+import android.provider.Settings;
+import android.util.Base64;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.FrameLayout;
+import java.io.ByteArrayOutputStream;
+import java.util.*;
+import org.json.*;
 
 public class MainActivity extends Activity {
     private WebView web;
     private boolean ready;
+    private final Levels levels = new Levels();
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -41,13 +53,78 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); sync(); }
-    @Override protected void onPause() { web.evaluateJavascript("document.getElementById('au').pause()", null); web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); if (mic()) levels.start(); sync(); }
+    @Override protected void onPause() { web.evaluateJavascript("document.getElementById('au').pause()", null); web.onPause(); levels.stop(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     /** EQ mungkin dimatikan dari notifikasi semasa skrin ini ditutup. */
     private void sync() {
         if (ready && Cfg.prefs(this).contains("cfg")) web.evaluateJavascript("window.syncOn&&syncOn(" + Cfg.load(this).on + ")", null);
+    }
+
+    private boolean mic() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
+
+    private void ask(String what) {
+        if (what.equals("mic")) { if (!mic()) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2); return; }
+        try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (RuntimeException e) { appSettings(); }
+    }
+
+    private void appSettings() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        if (code != 2 || r.length == 0) return;
+        if (mic()) levels.start();
+        else if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) appSettings();
+    }
+
+    /** App yang sedang memainkan bunyi, dan sama ada EQ dikenakan padanya. */
+    private String info() {
+        JSONObject o = new JSONObject();
+        try {
+            String st = EqService.now();
+            boolean global = st.equals("global") || st.equals("basic"), access = false;
+            Map<String, JSONObject> apps = new LinkedHashMap<>();
+            try {
+                List<MediaController> list = getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(this, MediaAccess.class));
+                access = true;
+                for (MediaController c : list) {
+                    PlaybackState ps = c.getPlaybackState();
+                    boolean playing = ps != null && (ps.getState() == PlaybackState.STATE_PLAYING || ps.getState() == PlaybackState.STATE_BUFFERING);
+                    MediaMetadata md = c.getMetadata();
+                    String t = md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE);
+                    JSONObject old = apps.get(c.getPackageName());
+                    if (old == null || playing && !old.getBoolean("playing")) apps.put(c.getPackageName(), app(c.getPackageName(), t, playing, global));
+                }
+            } catch (SecurityException ignored) { }
+            boolean sound = getSystemService(AudioManager.class).isMusicActive();
+            if (!access) for (String p : EqService.known.values()) if (!p.isEmpty() && !apps.containsKey(p)) apps.put(p, app(p, null, sound, global));
+            o.put("mic", mic()).put("access", access).put("sound", sound).put("apps", new JSONArray(apps.values()));
+        } catch (JSONException | RuntimeException e) {
+            return "{\"mic\":" + mic() + ",\"access\":false,\"sound\":false,\"apps\":[]}";
+        }
+        return o.toString();
+    }
+
+    private JSONObject app(String pkg, String title, boolean playing, boolean global) throws JSONException {
+        String name = pkg;
+        try {
+            ApplicationInfo a = getPackageManager().getApplicationInfo(pkg, 0);
+            name = getPackageManager().getApplicationLabel(a).toString();
+        } catch (PackageManager.NameNotFoundException ignored) { }
+        boolean eq = global || EqService.now().equals("sessionOn") && EqService.known.containsValue(pkg);
+        return new JSONObject().put("pkg", pkg).put("name", name).put("title", title == null ? "" : title).put("playing", playing).put("eq", eq);
+    }
+
+    private String icon(String pkg) {
+        try {
+            Drawable d = getPackageManager().getApplicationIcon(pkg);
+            Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+            d.setBounds(0, 0, 128, 128);
+            d.draw(new Canvas(b));
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+            return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) { return ""; }
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -66,6 +143,10 @@ public class MainActivity extends Activity {
             main.removeCallbacks(push);
             main.postDelayed(push, 60);
         }
-        @JavascriptInterface public String status() { return EqService.status; }
+        @JavascriptInterface public String status() { return EqService.now(); }
+        @JavascriptInterface public String levels() { return levels.read(); }
+        @JavascriptInterface public String info() { return MainActivity.this.info(); }
+        @JavascriptInterface public String icon(String pkg) { return MainActivity.this.icon(pkg); }
+        @JavascriptInterface public void ask(String what) { main.post(() -> MainActivity.this.ask(what)); }
     }
 }
