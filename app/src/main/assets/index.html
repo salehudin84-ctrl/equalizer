@@ -57,7 +57,17 @@ canvas{display:block;width:100%;height:130px;background:var(--deep);border-radiu
 #apps b,#apps span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#apps b{font-weight:600;font-size:18px}#apps span{color:var(--mute);font-size:14px}
 #apps em{font-style:normal;font-size:14px;font-weight:600;padding:5px 11px;border-radius:14px;background:var(--plate);color:var(--mute);white-space:nowrap}#apps .on{background:var(--cool);color:#0d2b2a}
 </style>
-<h2 style="margin-top:18px">App yang guna equalizer</h2>
+<style>
+#open{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:12px 0 4px}
+#open button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;background:none;border-color:transparent;font-size:13px;line-height:1.15;text-align:center}
+#open img,#open i{width:52px;height:52px;border-radius:13px;flex:none}#open i{display:grid;place-items:center;background:var(--plate);font:500 28px/1 Outfit,sans-serif}
+#open span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#apps button{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}#apps svg{width:18px;height:18px;fill:currentColor}
+#all label{display:flex;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line)}#all input{width:24px;min-height:24px;flex:none;accent-color:var(--hot)}
+</style>
+<h2 style="margin-top:18px">Buka app dengan EQ</h2>
+<div id="open"></div>
+<h2 style="margin-top:22px">App yang guna equalizer</h2>
 <ul id="apps"></ul>
 <div id="accb" hidden><button class="hot" id="accgo" style="width:100%">Tunjukkan nama app</button><p class="note">Hidupkan akses notifikasi untuk Equalizer Muzik. Ia digunakan hanya untuk mengenal pasti app muzik dan tajuk lagu. Jika suis itu dikunci: Tetapan > App > Equalizer Muzik > menu tiga titik > Benarkan tetapan terhad.</p></div>
 <p class="note">Permainan dan sesetengah app tidak melaporkan dirinya, jadi mungkin tidak tersenarai walaupun EQ berfungsi.</p>
@@ -104,6 +114,7 @@ dialog>*{padding:16px}dialog .body{overflow-y:auto;padding-top:2px}dialog .head{
 <footer><div class="row"><div id="disc"></div><div id="title" role="status" style="white-space:normal"></div><p id="msg" role="status" hidden></p><button id="play" class="hot" style="width:auto;padding:0 16px;border-radius:12px">Uji bunyi</button></div></footer>
 
 <dialog id="dp" aria-labelledby="dph"><div class="row head"><h2 id="dph">Preset</h2><button data-x>Tutup</button></div><div class="body" id="grid"></div></dialog>
+<dialog id="dq" aria-labelledby="dqh"><div class="row head"><h2 id="dqh">Pilih app</h2><button data-x>Siap</button></div><div style="padding-top:0"><label class="sr" for="find">Cari app</label><input id="find" type="search" placeholder="Cari app" autocomplete="off" style="width:100%"></div><div class="body" id="all"></div></dialog>
 <dialog id="ds" aria-labelledby="dsh"><div class="row head"><h2 id="dsh">Simpan preset</h2><button data-x>Tutup</button></div><form id="save" class="row"><label class="sr" for="pname">Nama preset</label><input id="pname" maxlength="24" placeholder="Nama preset anda" autocomplete="off" style="flex:1"><button class="hot">Simpan</button></form><div class="body" id="mine"></div></dialog>
 <audio id="au" loop></audio>
 
@@ -216,7 +227,7 @@ sl.forEach((e,i)=>{
 $('power2').onchange=e=>{S.power=e.target.checked;ui()};
 $('compat').onchange=e=>{S.compat=e.target.checked;ui()};
 $('power').onclick=()=>{S.on=!S.on;ui()};$('te').onclick=()=>{S.tab='e';ui()};$('tv').onclick=()=>{S.tab='v';ui()};
-$('ta').onclick=()=>{S.tab='a';ui();poll()};$('micgo').onclick=()=>window.Native?.ask('mic');$('accgo').onclick=()=>window.Native?.ask('apps');
+$('ta').onclick=()=>{S.tab='a';ui();openers();poll()};$('micgo').onclick=()=>window.Native?.ask('mic');$('accgo').onclick=()=>window.Native?.ask('apps');
 $('flat').onclick=()=>use('Flat',PRE.Flat);
 $('undo').onclick=()=>{const h=hist.pop();if(h){Object.assign(S,JSON.parse(h));ui()}};
 $('pick').onclick=()=>{grid();$('dp').showModal();$('grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};
@@ -278,12 +289,31 @@ function poll(){
   for(const a of o.apps){
     const li=document.createElement('li'),im=document.createElement('img'),d=document.createElement('div'),n=document.createElement('b'),t=document.createElement('span'),c=document.createElement('em');
     icons[a.pkg]??=Native.icon(a.pkg);if(icons[a.pkg])im.src=icons[a.pkg];im.alt='';n.textContent=a.name;t.textContent=a.title||(a.playing?'Sedang main':'Dijeda');
-    const on=S.on&&a.eq&&a.playing;c.textContent=on?'Guna EQ':a.playing?'Tanpa EQ':'Dijeda';c.className=on?'on':'';d.append(n,t);li.append(im,d,c);u.append(li)}
+    const on=S.on&&a.eq&&a.playing;c.textContent=on?'Guna EQ':a.playing?'Tanpa EQ':'Dijeda';c.className=on?'on':'';d.append(n,t);li.append(im,d,c);
+    if(o.access&&Native.toggle){const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(a.playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')+'"/></svg>';b.setAttribute('aria-label',(a.playing?'Jeda ':'Main ')+a.name);b.onclick=()=>{Native.toggle(a.pkg);setTimeout(poll,400)};li.append(b)}
+    u.append(li)}
   if(!o.apps.length){const li=document.createElement('li');li.textContent=o.sound?'Ada app sedang mengeluarkan bunyi, tetapi namanya belum dapat dikenal pasti.':'Tiada app muzik sedang dimainkan. Buka lagu dalam Spotify atau app lain, kemudian kembali ke sini.';u.append(li)}
 }
 setInterval(poll,1000);
+// buka app terus dari sini
+let all=[];
+function openers(){
+  if(!window.Native?.launchers)return;
+  all=JSON.parse(Native.launchers());
+  const pins=S.pins||all.filter(a=>a.media).slice(0,7).map(a=>a.pkg),u=$('open');u.textContent='';
+  const tile=(name,pic,go)=>{const b=document.createElement('button'),t=document.createElement('span');t.textContent=name;b.append(pic,t);b.onclick=go;u.append(b)};
+  for(const p of pins){const a=all.find(x=>x.pkg===p);if(!a)continue;const im=document.createElement('img');im.alt='';icons[p]??=Native.icon(p);if(icons[p])im.src=icons[p];tile(a.name,im,()=>{S.on=true;ui();Native.open(p)})}
+  const i=document.createElement('i');i.textContent='+';tile('Pilih app',i,()=>{S.pins=pins;$('find').value='';pickList();$('dq').showModal()});
+}
+function pickList(){
+  const q=$('find').value.trim().toLowerCase(),u=$('all');u.textContent='';
+  for(const a of all.filter(a=>a.name.toLowerCase().includes(q))){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=S.pins.includes(a.pkg);
+    c.onchange=()=>{S.pins=c.checked?[...S.pins,a.pkg]:S.pins.filter(p=>p!==a.pkg);keep()};l.append(c,a.name);u.append(l)}
+  if(!u.firstChild)u.textContent='Tiada app dengan nama itu.';
+}
+$('find').oninput=pickList;$('dq').addEventListener('close',openers);
 const ro=new ResizeObserver(draw);ro.observe(cv);
-ui();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
+ui();if(S.tab==='a')openers();window.syncOn=v=>{if(S.on!==v){S.on=v;ui()}status()};
 }
 </script>
 </body>

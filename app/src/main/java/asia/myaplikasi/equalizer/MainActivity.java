@@ -88,8 +88,7 @@ public class MainActivity extends Activity {
                 List<MediaController> list = getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(this, MediaAccess.class));
                 access = true;
                 for (MediaController c : list) {
-                    PlaybackState ps = c.getPlaybackState();
-                    boolean playing = ps != null && (ps.getState() == PlaybackState.STATE_PLAYING || ps.getState() == PlaybackState.STATE_BUFFERING);
+                    boolean playing = playing(c);
                     MediaMetadata md = c.getMetadata();
                     String t = md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE);
                     JSONObject old = apps.get(c.getPackageName());
@@ -113,6 +112,48 @@ public class MainActivity extends Activity {
         } catch (PackageManager.NameNotFoundException ignored) { }
         boolean eq = global || EqService.now().equals("sessionOn") && EqService.known.containsValue(pkg);
         return new JSONObject().put("pkg", pkg).put("name", name).put("title", title == null ? "" : title).put("playing", playing).put("eq", eq);
+    }
+
+    private static final Set<String> MUSIC = new HashSet<>(Arrays.asList("com.spotify.music", "com.google.android.youtube",
+            "com.google.android.apps.youtube.music", "com.huawei.music", "com.android.mediacenter", "com.android.bbkmusic", "com.sec.android.app.music",
+            "com.miui.player", "com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.apple.android.music", "com.tencent.ibg.joox", "org.videolan.vlc", "com.netflix.mediaclient"));
+
+    /** Semua app yang boleh dibuka; app muzik dan video di hadapan. */
+    private String launchers() {
+        PackageManager pm = getPackageManager();
+        Map<String, JSONObject> media = new TreeMap<>(), rest = new TreeMap<>();
+        Set<String> seen = new HashSet<>();
+        try {
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                ApplicationInfo a = r.activityInfo.applicationInfo;
+                if (a.packageName.equals(getPackageName()) || !seen.add(a.packageName)) continue;
+                boolean known = MUSIC.contains(a.packageName);
+                boolean m = known || a.category == ApplicationInfo.CATEGORY_AUDIO || a.category == ApplicationInfo.CATEGORY_VIDEO;
+                String name = pm.getApplicationLabel(a).toString();
+                (m ? media : rest).put((known ? "0" : "1") + name.toLowerCase(Locale.ROOT) + a.packageName,
+                        new JSONObject().put("pkg", a.packageName).put("name", name).put("media", m));
+            }
+        } catch (JSONException | RuntimeException ignored) { }
+        List<JSONObject> out = new ArrayList<>(media.values());
+        out.addAll(rest.values());
+        return new JSONArray(out).toString();
+    }
+
+    private void toggle(String pkg) {
+        try {
+            MediaController pick = null;
+            for (MediaController c : getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(this, MediaAccess.class))) {
+                if (!c.getPackageName().equals(pkg)) continue;
+                if (pick == null || playing(c)) pick = c;
+            }
+            if (pick == null) return;
+            if (playing(pick)) pick.getTransportControls().pause(); else pick.getTransportControls().play();
+        } catch (RuntimeException ignored) { }
+    }
+
+    private static boolean playing(MediaController c) {
+        PlaybackState s = c.getPlaybackState();
+        return s != null && (s.getState() == PlaybackState.STATE_PLAYING || s.getState() == PlaybackState.STATE_BUFFERING);
     }
 
     private String icon(String pkg) {
@@ -147,6 +188,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String levels() { return levels.read(); }
         @JavascriptInterface public String info() { return MainActivity.this.info(); }
         @JavascriptInterface public String icon(String pkg) { return MainActivity.this.icon(pkg); }
+        @JavascriptInterface public String launchers() { return MainActivity.this.launchers(); }
+        @JavascriptInterface public void toggle(String pkg) { MainActivity.this.toggle(pkg); }
+        @JavascriptInterface public void open(String pkg) {
+            main.post(() -> {
+                main.removeCallbacks(push);
+                push.run();   // hidupkan EQ dahulu, kemudian buka app
+                Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i != null) try { startActivity(i); } catch (RuntimeException ignored) { }
+            });
+        }
         @JavascriptInterface public void ask(String what) { main.post(() -> MainActivity.this.ask(what)); }
     }
 }
