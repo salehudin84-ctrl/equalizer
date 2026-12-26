@@ -80,7 +80,7 @@ class Engine {
 
     /** Pemampat 4 jalur. Jalur bass sengaja lambat dan ringan supaya pukulan "dum" tidak jadi rata. */
     private static DynamicsProcessing.Mbc punch(boolean on) {
-        float[][] b = {{150, 45, 90, 1.3f, -14, 3}, {500, 15, 100, 2, -20, 2}, {4000, 8, 90, 2, -22, 3}, {20000, 4, 70, 2, -24, 3}};
+        float[][] b = {{150, 45, 90, 1.3f, -14, 3}, {500, 15, 100, 2, -20, 2}, {4000, 20, 70, 1.6f, -20, 3}, {20000, 15, 50, 1.4f, -22, 5}};
         DynamicsProcessing.Mbc m = new DynamicsProcessing.Mbc(true, on, b.length);
         for (int i = 0; i < b.length; i++)
             m.setBand(i, new DynamicsProcessing.MbcBand(on, b[i][0], b[i][1], b[i][2], b[i][3], b[i][4], 6, -90, 1, 0, b[i][5]));
